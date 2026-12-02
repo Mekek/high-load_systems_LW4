@@ -3,8 +3,8 @@
 .vscode
 **/.gradle
 **/build
-**/bin
-**/out
+/*/bin
+/*/out
 **/.DS_Store
 **/*.md
 .env
