@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-fix-kanye-email
+      author: lab4
+      changes:
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: email
+                  value: kanye@gmail.com
+            where: username = 'kanye_west_manager'
