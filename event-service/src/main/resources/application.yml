@@ -32,4 +32,4 @@ event:
     max-quantity: 50
 
 openapi:
-  server-url: http://localhost:8080
+  server-url: /

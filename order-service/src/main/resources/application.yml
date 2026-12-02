@@ -25,4 +25,4 @@ spring.jpa.hibernate.ddl-auto: validate
 spring.liquibase.change-log: classpath:db/changelog/db.changelog-master.yaml
 
 openapi:
-  server-url: http://localhost:8080
+  server-url: /

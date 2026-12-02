@@ -7,7 +7,7 @@ eureka:
     lease-renewal-interval-in-seconds: 5
 
 openapi:
-  server-url: http://localhost:8080
+  server-url: /
 
 security:
   internal:
