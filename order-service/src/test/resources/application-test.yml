@@ -40,6 +40,10 @@ testcontainers:
 openapi:
   server-url: http://localhost:8080
 
+messaging:
+  kafka:
+    enabled: false
+
 security:
   internal:
     token: test-internal-token

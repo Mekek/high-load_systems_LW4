@@ -215,6 +215,7 @@ services:
       DB_ADMIN: ${DB_ADMIN}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       JWT_JWK_SET_URI: ${JWT_JWK_SET_URI:-http://user-service:8081/.well-known/jwks.json}
+      INTERNAL_AUTH_TOKEN: ${INTERNAL_AUTH_TOKEN:-poster-internal-dev-token}
       JAVA_OPTS: "-Xmx512m"
     depends_on:
       postgres: {condition: service_healthy}
@@ -236,6 +237,7 @@ services:
       DB_ADMIN: ${DB_ADMIN}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       JWT_JWK_SET_URI: ${JWT_JWK_SET_URI:-http://user-service:8081/.well-known/jwks.json}
+      INTERNAL_AUTH_TOKEN: ${INTERNAL_AUTH_TOKEN:-poster-internal-dev-token}
       JAVA_OPTS: "-Xmx512m"
       FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
     volumes: ["file-data:/data/files"]
