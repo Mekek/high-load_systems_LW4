@@ -7,7 +7,8 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
 COPY config-server ./config-server
 
-RUN chmod +x ./gradlew && ./gradlew :config-server:bootJar --no-daemon
+RUN --mount=type=cache,id=poster-gradle-cache,target=/root/.gradle,sharing=locked \
+    chmod +x ./gradlew && ./gradlew :config-server:bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 

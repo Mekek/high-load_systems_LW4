@@ -7,7 +7,8 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle ./gradle
 COPY api-gateway ./api-gateway
 
-RUN chmod +x ./gradlew && ./gradlew :api-gateway:bootJar --no-daemon
+RUN --mount=type=cache,id=poster-gradle-cache,target=/root/.gradle,sharing=locked \
+    chmod +x ./gradlew && ./gradlew :api-gateway:bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 

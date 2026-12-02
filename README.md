@@ -42,6 +42,10 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
+Dockerfile'ы используют общий BuildKit-кэш Gradle. При первой сборке зависимости
+скачиваются один раз, а следующие сервисы и повторные сборки берут их из кэша.
+Не запускайте сборку с `--no-cache`, если нет отдельной причины очищать кэш.
+
 После первого запуска доступны:
 
 - API и Swagger: `http://localhost:8080/swagger-ui.html`;

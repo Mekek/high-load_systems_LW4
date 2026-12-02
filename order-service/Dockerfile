@@ -9,7 +9,8 @@ COPY shared-contracts ./shared-contracts
 COPY security-common ./security-common
 COPY order-service ./order-service
 
-RUN chmod +x ./gradlew && ./gradlew :order-service:bootJar --no-daemon
+RUN --mount=type=cache,id=poster-gradle-cache,target=/root/.gradle,sharing=locked \
+    chmod +x ./gradlew && ./gradlew :order-service:bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 

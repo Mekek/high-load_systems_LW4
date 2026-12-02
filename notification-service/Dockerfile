@@ -6,7 +6,8 @@ COPY gradle ./gradle
 COPY shared-contracts ./shared-contracts
 COPY security-common ./security-common
 COPY notification-service ./notification-service
-RUN chmod +x ./gradlew && ./gradlew :notification-service:bootJar --no-daemon
+RUN --mount=type=cache,id=poster-gradle-cache,target=/root/.gradle,sharing=locked \
+    chmod +x ./gradlew && ./gradlew :notification-service:bootJar --no-daemon
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
