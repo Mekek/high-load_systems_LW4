@@ -8,7 +8,9 @@ listOf(
     "api-gateway",
     "user-service",
     "event-service",
-    "order-service"
+    "order-service",
+    "notification-service",
+    "file-service"
 ).forEach { name ->
     if (file(name).exists()) {
         include(name)

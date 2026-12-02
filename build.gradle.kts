@@ -12,7 +12,13 @@ allprojects {
     }
 }
 
-val coverageModules = setOf("user-service", "event-service", "order-service")
+val coverageModules = setOf(
+    "user-service",
+    "event-service",
+    "order-service",
+    "notification-service",
+    "file-service"
+)
 
 subprojects {
     apply(plugin = "java")
@@ -70,7 +76,8 @@ subprojects {
                         exclude(
                             "**/*Application*",
                             "**/config/**",
-                            "**/OpenApiConfig*"
+                            "**/OpenApiConfig*",
+                            "**/adapter/**"
                         )
                     }
                 })

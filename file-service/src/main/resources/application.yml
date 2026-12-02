@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: file-service
+  config:
+    import: optional:configserver:http://config-server:8888
+  codec:
+    max-in-memory-size: 11MB
+server:
+  port: 8085

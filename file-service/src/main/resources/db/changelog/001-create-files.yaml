@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: file-001
+      author: lab4
+      changes:
+        - createTable:
+            tableName: files
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints: {primaryKey: true, nullable: false}
+              - column:
+                  name: owner_id
+                  type: BIGINT
+                  constraints: {nullable: false}
+              - column:
+                  name: original_name
+                  type: VARCHAR(255)
+                  constraints: {nullable: false}
+              - column:
+                  name: content_type
+                  type: VARCHAR(255)
+                  constraints: {nullable: false}
+              - column:
+                  name: size
+                  type: BIGINT
+                  constraints: {nullable: false}
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints: {nullable: false}
+        - createIndex:
+            tableName: files
+            indexName: idx_files_owner_created
+            columns:
+              - column: {name: owner_id}
+              - column: {name: created_at, descending: true}

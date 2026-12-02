@@ -39,7 +39,8 @@ class OrderAuthorizationTest {
 
     @BeforeEach
     void setUp() {
-        orderService = new OrderService(userClientService, eventClientService, persistenceService);
+        orderService = new OrderService(userClientService, eventClientService, persistenceService,
+                org.mockito.Mockito.mock(ifmo.poster.order.application.port.out.OrderEventPublisher.class));
     }
 
     @Test

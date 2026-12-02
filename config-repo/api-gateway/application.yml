@@ -17,7 +17,7 @@ spring:
             - id: user-service
               uri: lb://user-service
               predicates:
-                - Path=/api/auth/**,/api/users/**,/api/notifications/**
+                - Path=/api/auth/**,/api/users/**
 
             - id: user-service-jwks
               uri: lb://user-service
@@ -33,6 +33,16 @@ spring:
               uri: lb://order-service
               predicates:
                 - Path=/api/orders/**,/api/tickets/**
+
+            - id: notification-service
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications/**
+
+            - id: file-service
+              uri: lb://file-service
+              predicates:
+                - Path=/api/files/**
 
             - id: user-service-api-docs
               uri: lb://user-service
@@ -54,6 +64,20 @@ spring:
                 - Path=/v3/api-docs/order-service
               filters:
                 - RewritePath=/v3/api-docs/order-service,/v3/api-docs
+
+            - id: notification-service-api-docs
+              uri: lb://notification-service
+              predicates:
+                - Path=/v3/api-docs/notification-service
+              filters:
+                - RewritePath=/v3/api-docs/notification-service,/v3/api-docs
+
+            - id: file-service-api-docs
+              uri: lb://file-service
+              predicates:
+                - Path=/v3/api-docs/file-service
+              filters:
+                - RewritePath=/v3/api-docs/file-service,/v3/api-docs
 
           globalcors:
             add-to-simple-url-handler-mapping: true
@@ -81,3 +105,7 @@ springdoc:
         url: /v3/api-docs/event-service
       - name: order-service
         url: /v3/api-docs/order-service
+      - name: notification-service
+        url: /v3/api-docs/notification-service
+      - name: file-service
+        url: /v3/api-docs/file-service

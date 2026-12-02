@@ -1,54 +1,37 @@
-# Лабораторная работа №3. JWT-авторизация и ролевая модель
+# Лабораторная работа №4
 
-Это отдельное продолжение лабораторной №2. Исходная папка `lab2` не изменяется.
+Проект скопирован из `lab3` и расширен без изменения исходной папки.
 
-## Архитектура
+## Что добавлено
 
-- `api-gateway` — единственная внешняя точка входа;
-- `user-service` — пользователи, BCrypt-хэши паролей, вход и выдача JWT;
-- `event-service` — события, места, регистрация, лист ожидания и резервирование;
-- `order-service` — заказы и билеты;
-- `security-common` — общая проверка JWT и модель текущего пользователя;
-- `eureka-server` — регистрация сервисов;
-- `config-server` и `config-repo` — общая конфигурация;
-- один контейнер PostgreSQL с тремя отдельными логическими БД: `user_db`, `event_db`, `order_db`.
+- Kafka-кластер из трёх брокеров в режиме KRaft;
+- топики `order-events`, `file-events`, `notification-events`: по 3 партиции,
+  фактор репликации 3;
+- асинхронные события заказов и файлов;
+- отдельный `notification-service`, который создаёт уведомления из Kafka;
+- отдельный `file-service` для загрузки и скачивания файлов;
+- Clean Architecture для новых сервисов: `domain`, `application`, порты и адаптеры;
+- PostgreSQL-базы `notification_db` и `file_db`, схемы создаёт Liquibase;
+- общие OpenAPI/Swagger и маршруты через Gateway;
+- проверка JWT и прав владельца в обоих новых сервисах.
 
-Все прикладные сервисы сами проверяют подпись JWT. Gateway передаёт заголовок
-`Authorization` дальше без изменений. Внутренние Feign-методы `/internal/**`
-доступны без пользовательского JWT, но порты прикладных сервисов не опубликованы
-на хосте: они доступны только внутри сети Docker Compose. Связь `order-service` с
-`event-service` сделана через Reactive Feign, а с блокирующим `user-service` — через
-обычный OpenFeign с переносом вызова на `boundedElastic`.
+Подробное разделение по слоям и поток событий описаны в
+[`docs/clean-architecture.md`](docs/clean-architecture.md).
 
-## Роли
+## Сервисы
 
-| Роль | Разрешения |
-| --- | --- |
-| `USER` | Свои заказы, билеты и уведомления; отмена своего неподтверждённого заказа |
-| `ADMIN` | Создание и изменение событий, тегов и типов билетов (`canManageCatalog`) |
-| `CENSOR` | Модерация события: `ACTIVE` или `BLOCKED` с причиной (`canModerate`) |
-| `SUPERVISOR` | Единственная роль, которая создаёт пользователей; полный доступ к пользователям, заказам и билетам; служебная очистка |
+| Сервис | Назначение | Внутренний порт |
+| --- | --- | --- |
+| `api-gateway` | единая внешняя точка входа и Swagger | 8080 |
+| `user-service` | пользователи, BCrypt, вход и JWT | 8081 |
+| `event-service` | события, места и резервирование | 8082 |
+| `order-service` | заказы, билеты, Kafka producer | 8083 |
+| `notification-service` | Kafka consumer и уведомления | 8084 |
+| `file-service` | файлы, метаданные и Kafka producer | 8085 |
+| `config-server` | общая конфигурация | 8888 |
+| `eureka-server` | регистрация сервисов | 8761 |
 
-Соответствие заданию Lab 3: Spring Security + JWT в `Authorization`, ролевая модель,
-логика методов зависит от текущего пользователя, пароль не отдаётся в DTO, в БД только
-BCrypt-хэш, пользователей создаёт только `SUPERVISOR`. Kafka в этой лабораторной не используется.
-
-Обычный пользователь не может подставить чужой `userId`: `order-service` проверяет
-его по подписанному токену. Пользователь также не может повысить себе роль через
-изменение профиля. Вход (`POST /api/auth/login`) идёт через `UserDetailsService` +
-`PasswordEncoder` (как в лекции по Security), а JWT выдаёт `user-service`.
-
-## Пароли и JWT
-
-- В БД есть только `password_hash` с BCrypt-хэшем.
-- Пароль принимается только при создании пользователя и входе.
-- В `UserResponse`, межсервисном `UserDto` и JWT пароля нет.
-- JWT передаётся как `Authorization: Bearer <token>`.
-- Срок действия по умолчанию — 3600 секунд.
-- Секрет берётся из `JWT_SECRET`; в рабочем окружении его нужно заменить.
-
-Миграция `005-add-authentication.yaml` добавляет хэш старым тестовым пользователям.
-Их начальный пароль: `Poster123!`. Пользователь `admin` получает роль `SUPERVISOR`.
+Порты прикладных сервисов не публикуются наружу. Все запросы идут через Gateway.
 
 ## Запуск
 
@@ -59,46 +42,57 @@ Copy-Item .env.example .env
 docker compose up --build
 ```
 
-Сборка `bootJar` идёт внутри Docker (multi-stage Dockerfile + Gradle wrapper).
+После первого запуска доступны:
 
-Прикладной API опубликован только через Gateway: `http://localhost:8080`.
-Для проверки регистрации сервисов также доступна Eureka: `http://localhost:8761`.
+- API и Swagger: `http://localhost:8080/swagger-ui.html`;
+- Eureka: `http://localhost:8761`;
+- health Gateway: `http://localhost:8080/actuator/health`.
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- health: `http://localhost:8080/actuator/health`
-- Eureka Dashboard: `http://localhost:8761`
-
-Если остались volumes от раннего варианта лабораторной №3:
+Если остался старый volume PostgreSQL, новые базы не создадутся скриптом
+инициализации. Для чистого учебного запуска удалите volumes и запустите проект
+снова:
 
 ```powershell
 docker compose down -v
 docker compose up --build
 ```
 
-## Проверка вручную
+Команда удаляет только Docker volumes этого Compose-проекта.
 
-Получить токен supervisor:
+## Проверка Kafka
+
+```powershell
+docker compose exec kafka-1 kafka-topics `
+  --bootstrap-server kafka-1:9092 --describe
+```
+
+В выводе у каждого топика должен быть `ReplicationFactor: 3`.
+
+## Пример работы с файлами
+
+Сначала получите JWT через `POST /api/auth/login`. Тестовый supervisor из
+миграции: `admin`, пароль `Poster123!`.
 
 ```powershell
 $login = Invoke-RestMethod -Method Post `
   -Uri http://localhost:8080/api/auth/login `
-  -ContentType 'application/json' `
+  -ContentType application/json `
   -Body '{"userName":"admin","password":"Poster123!"}'
 $headers = @{ Authorization = "Bearer $($login.accessToken)" }
-```
 
-Создать пользователя (это может сделать только `SUPERVISOR`):
-
-```powershell
-Invoke-RestMethod -Method Post `
-  -Uri http://localhost:8080/api/users `
+$uploaded = Invoke-RestMethod -Method Post `
+  -Uri http://localhost:8080/api/files `
   -Headers $headers `
-  -ContentType 'application/json' `
-  -Body '{"userName":"student01","email":"student@example.com","password":"StrongPass1!","role":"USER"}'
+  -Form @{ file = Get-Item .\poster.png }
+
+Invoke-WebRequest -Method Get `
+  -Uri "http://localhost:8080/api/files/$($uploaded.id)" `
+  -Headers $headers `
+  -OutFile downloaded-poster.png
 ```
 
-В Swagger сначала выполните `/api/auth/login`, скопируйте `accessToken`, нажмите
-`Authorize` и вставьте токен. Префикс `Bearer` Swagger добавит сам.
+После загрузки `file-service` отправляет событие в Kafka. Уведомление можно
+получить через `GET /api/notifications`.
 
 ## Тесты
 
@@ -106,6 +100,5 @@ Invoke-RestMethod -Method Post `
 .\gradlew.bat test jacocoTestReport jacocoTestCoverageVerification
 ```
 
-Интеграционные тесты используют Testcontainers, поэтому без Docker они не запустятся.
-Есть отдельные тесты входа, BCrypt-хэша, запрета создания пользователей обычной
-ролью и ограничения заказов текущим пользователем.
+Интеграционные тесты используют Testcontainers, поэтому Docker Engine должен
+быть запущен. Ограничение размера страницы остаётся прежним: не более 50 записей.
