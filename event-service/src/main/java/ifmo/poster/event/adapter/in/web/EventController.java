@@ -1,4 +1,4 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.support.Pagination;
@@ -7,7 +7,7 @@ import ifmo.poster.event.dto.CreateEventRequest;
 import ifmo.poster.event.dto.EventResponse;
 import ifmo.poster.event.dto.ModerateEventRequest;
 import ifmo.poster.event.dto.UpdateEventRequest;
-import ifmo.poster.event.service.EventService;
+import ifmo.poster.event.application.EventService;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;

@@ -4,7 +4,7 @@ import ifmo.poster.contracts.enums.WaitlistStatus;
 import ifmo.poster.event.dto.CreateWaitlistRequest;
 import ifmo.poster.event.dto.UpdateWaitlistRequest;
 import ifmo.poster.event.dto.WaitlistResponse;
-import ifmo.poster.event.entity.TicketWaitlist;
+import ifmo.poster.event.domain.TicketWaitlist;
 
 public final class WaitlistMapper {
 

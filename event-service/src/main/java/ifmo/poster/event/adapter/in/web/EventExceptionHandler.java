@@ -1,4 +1,4 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;

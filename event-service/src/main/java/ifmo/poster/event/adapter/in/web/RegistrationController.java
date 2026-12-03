@@ -1,10 +1,10 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateRegistrationRequest;
 import ifmo.poster.event.dto.RegistrationResponse;
 import ifmo.poster.event.dto.UpdateRegistrationRequest;
-import ifmo.poster.event.service.RegistrationService;
+import ifmo.poster.event.application.RegistrationService;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;

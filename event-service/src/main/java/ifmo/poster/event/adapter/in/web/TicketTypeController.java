@@ -1,10 +1,10 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateTicketTypeRequest;
 import ifmo.poster.event.dto.TicketTypeResponse;
 import ifmo.poster.event.dto.UpdateTicketTypeRequest;
-import ifmo.poster.event.service.TicketTypeService;
+import ifmo.poster.event.application.TicketTypeService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.event.EventBriefDto;
@@ -8,17 +8,17 @@ import ifmo.poster.event.dto.TagResponse;
 import ifmo.poster.event.dto.UpdateEventRequest;
 import ifmo.poster.event.dto.ModerateEventRequest;
 import ifmo.poster.contracts.exception.ConflictException;
-import ifmo.poster.event.entity.Event;
-import ifmo.poster.event.entity.EventTag;
-import ifmo.poster.event.entity.Seat;
+import ifmo.poster.event.domain.Event;
+import ifmo.poster.event.domain.EventTag;
+import ifmo.poster.event.domain.Seat;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.event.mapper.EventMapper;
 import ifmo.poster.event.mapper.TagMapper;
-import ifmo.poster.event.repository.EventRepository;
-import ifmo.poster.event.repository.EventTagRepository;
-import ifmo.poster.event.repository.SeatRepository;
-import ifmo.poster.event.repository.TagRepository;
-import ifmo.poster.event.repository.TicketTypeRepository;
+import ifmo.poster.event.application.port.out.EventRecords;
+import ifmo.poster.event.application.port.out.EventTagRecords;
+import ifmo.poster.event.application.port.out.SeatRecords;
+import ifmo.poster.event.application.port.out.TagRecords;
+import ifmo.poster.event.application.port.out.TicketTypeRecords;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -27,10 +27,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import ifmo.poster.event.application.port.out.CatalogMaintenance;
 import ifmo.poster.event.config.EventProperties;
 import ifmo.poster.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
-import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
@@ -41,14 +41,14 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class EventService {
 
-    private final EventRepository eventRepository;
-    private final EventTagRepository eventTagRepository;
-    private final TagRepository tagRepository;
-    private final SeatRepository seatRepository;
-    private final TicketTypeRepository ticketTypeRepository;
+    private final EventRecords eventRepository;
+    private final EventTagRecords eventTagRepository;
+    private final TagRecords tagRepository;
+    private final SeatRecords seatRepository;
+    private final TicketTypeRecords ticketTypeRepository;
     private final TagService tagService;
     private final TransactionalOperator transactionalOperator;
-    private final DatabaseClient databaseClient;
+    private final CatalogMaintenance catalogMaintenance;
     private final Validator validator;
     private final EventProperties eventProperties;
 
@@ -69,20 +69,7 @@ public class EventService {
     }
 
     public Mono<Void> clearAllData() {
-        return databaseClient.sql("""
-                        TRUNCATE TABLE
-                            ticket_reservation_holds,
-                            ticket_reservations,
-                            ticket_waitlists,
-                            event_registrations,
-                            seats,
-                            event_tags,
-                            events,
-                            tags,
-                            ticket_types
-                        RESTART IDENTITY CASCADE
-                        """)
-                .then();
+        return catalogMaintenance.clearAll();
     }
 
     public Mono<EventResponse> getById(Long id, AuthenticatedUser actor) {

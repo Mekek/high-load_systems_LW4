@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.event.ReserveTicketsRequest;
@@ -6,12 +6,12 @@ import ifmo.poster.contracts.event.TicketReservationDto;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.event.config.EventProperties;
-import ifmo.poster.event.entity.TicketReservation;
-import ifmo.poster.event.entity.TicketReservationHold;
-import ifmo.poster.event.entity.TicketType;
-import ifmo.poster.event.repository.SeatRepository;
-import ifmo.poster.event.repository.TicketReservationHoldRepository;
-import ifmo.poster.event.repository.TicketReservationRepository;
+import ifmo.poster.event.domain.TicketReservation;
+import ifmo.poster.event.domain.TicketReservationHold;
+import ifmo.poster.event.domain.TicketType;
+import ifmo.poster.event.application.port.out.SeatRecords;
+import ifmo.poster.event.application.port.out.ReservationHoldRecords;
+import ifmo.poster.event.application.port.out.ReservationRecords;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -31,9 +31,9 @@ public class ReservationService {
 
     private final EventService eventService;
     private final TicketTypeService ticketTypeService;
-    private final TicketReservationRepository reservationRepository;
-    private final TicketReservationHoldRepository holdRepository;
-    private final SeatRepository seatRepository;
+    private final ReservationRecords reservationRepository;
+    private final ReservationHoldRecords holdRepository;
+    private final SeatRecords seatRepository;
     private final TransactionalOperator transactionalOperator;
     private final Validator validator;
     private final EventProperties eventProperties;

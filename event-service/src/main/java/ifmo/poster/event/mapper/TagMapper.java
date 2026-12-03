@@ -3,7 +3,7 @@ package ifmo.poster.event.mapper;
 import ifmo.poster.event.dto.CreateTagRequest;
 import ifmo.poster.event.dto.TagResponse;
 import ifmo.poster.event.dto.UpdateTagRequest;
-import ifmo.poster.event.entity.Tag;
+import ifmo.poster.event.domain.Tag;
 
 public final class TagMapper {
 

@@ -1,10 +1,10 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateWaitlistRequest;
 import ifmo.poster.event.dto.UpdateWaitlistRequest;
 import ifmo.poster.event.dto.WaitlistResponse;
-import ifmo.poster.event.service.WaitlistService;
+import ifmo.poster.event.application.WaitlistService;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;

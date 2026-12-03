@@ -1,7 +1,7 @@
 package ifmo.poster.event.mapper;
 
 import ifmo.poster.event.dto.SeatResponse;
-import ifmo.poster.event.entity.Seat;
+import ifmo.poster.event.domain.Seat;
 
 public final class SeatMapper {
 

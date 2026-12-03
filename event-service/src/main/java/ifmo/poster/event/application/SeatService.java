@@ -1,9 +1,9 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.SeatResponse;
 import ifmo.poster.event.mapper.SeatMapper;
-import ifmo.poster.event.repository.SeatRepository;
+import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ import reactor.util.function.Tuple2;
 @RequiredArgsConstructor
 public class SeatService {
 
-    private final SeatRepository seatRepository;
+    private final SeatRecords seatRepository;
     private final EventService eventService;
 
     public Mono<Tuple2<List<SeatResponse>, Long>> findByEvent(

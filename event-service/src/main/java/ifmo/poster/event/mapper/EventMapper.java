@@ -6,7 +6,7 @@ import ifmo.poster.event.dto.CreateEventRequest;
 import ifmo.poster.event.dto.EventResponse;
 import ifmo.poster.event.dto.TagResponse;
 import ifmo.poster.event.dto.UpdateEventRequest;
-import ifmo.poster.event.entity.Event;
+import ifmo.poster.event.domain.Event;
 import java.util.List;
 
 public final class EventMapper {

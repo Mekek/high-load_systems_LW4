@@ -3,7 +3,7 @@ package ifmo.poster.event.mapper;
 import ifmo.poster.event.dto.CreateTicketTypeRequest;
 import ifmo.poster.event.dto.TicketTypeResponse;
 import ifmo.poster.event.dto.UpdateTicketTypeRequest;
-import ifmo.poster.event.entity.TicketType;
+import ifmo.poster.event.domain.TicketType;
 
 public final class TicketTypeMapper {
 

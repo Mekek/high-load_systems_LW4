@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.enums.WaitlistStatus;
@@ -8,9 +8,9 @@ import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateWaitlistRequest;
 import ifmo.poster.event.dto.UpdateWaitlistRequest;
 import ifmo.poster.event.dto.WaitlistResponse;
-import ifmo.poster.event.entity.TicketWaitlist;
+import ifmo.poster.event.domain.TicketWaitlist;
 import ifmo.poster.event.mapper.WaitlistMapper;
-import ifmo.poster.event.repository.TicketWaitlistRepository;
+import ifmo.poster.event.application.port.out.WaitlistRecords;
 import ifmo.poster.security.AuthenticatedUser;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -29,7 +29,7 @@ import reactor.util.function.Tuple2;
 @RequiredArgsConstructor
 public class WaitlistService {
 
-    private final TicketWaitlistRepository waitlistRepository;
+    private final WaitlistRecords waitlistRepository;
     private final EventService eventService;
     private final TicketTypeService ticketTypeService;
     private final TransactionalOperator transactionalOperator;

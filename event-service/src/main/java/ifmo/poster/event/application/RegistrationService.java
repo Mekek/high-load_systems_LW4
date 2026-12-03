@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.exception.ConflictException;
@@ -7,9 +7,9 @@ import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateRegistrationRequest;
 import ifmo.poster.event.dto.RegistrationResponse;
 import ifmo.poster.event.dto.UpdateRegistrationRequest;
-import ifmo.poster.event.entity.EventRegistration;
+import ifmo.poster.event.domain.EventRegistration;
 import ifmo.poster.event.mapper.RegistrationMapper;
-import ifmo.poster.event.repository.EventRegistrationRepository;
+import ifmo.poster.event.application.port.out.RegistrationRecords;
 import ifmo.poster.security.AuthenticatedUser;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -28,7 +28,7 @@ import reactor.util.function.Tuple2;
 @RequiredArgsConstructor
 public class RegistrationService {
 
-    private final EventRegistrationRepository registrationRepository;
+    private final RegistrationRecords registrationRepository;
     private final EventService eventService;
     private final TransactionalOperator transactionalOperator;
     private final Validator validator;

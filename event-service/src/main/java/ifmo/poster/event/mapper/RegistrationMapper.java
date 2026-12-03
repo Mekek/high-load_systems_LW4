@@ -4,7 +4,7 @@ import ifmo.poster.contracts.enums.RegistrationStatus;
 import ifmo.poster.event.dto.CreateRegistrationRequest;
 import ifmo.poster.event.dto.RegistrationResponse;
 import ifmo.poster.event.dto.UpdateRegistrationRequest;
-import ifmo.poster.event.entity.EventRegistration;
+import ifmo.poster.event.domain.EventRegistration;
 
 public final class RegistrationMapper {
 

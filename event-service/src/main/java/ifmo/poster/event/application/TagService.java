@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
@@ -6,9 +6,9 @@ import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateTagRequest;
 import ifmo.poster.event.dto.TagResponse;
 import ifmo.poster.event.dto.UpdateTagRequest;
-import ifmo.poster.event.entity.Tag;
+import ifmo.poster.event.domain.Tag;
 import ifmo.poster.event.mapper.TagMapper;
-import ifmo.poster.event.repository.TagRepository;
+import ifmo.poster.event.application.port.out.TagRecords;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -23,7 +23,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class TagService {
 
-    private final TagRepository tagRepository;
+    private final TagRecords tagRepository;
     private final Validator validator;
 
     public Mono<TagResponse> create(CreateTagRequest request) {

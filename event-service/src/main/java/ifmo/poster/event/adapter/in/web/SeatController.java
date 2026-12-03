@@ -1,8 +1,8 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.SeatResponse;
-import ifmo.poster.event.service.SeatService;
+import ifmo.poster.event.application.SeatService;
 import ifmo.poster.security.JwtSupport;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

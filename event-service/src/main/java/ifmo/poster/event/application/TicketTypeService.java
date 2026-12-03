@@ -1,4 +1,4 @@
-package ifmo.poster.event.service;
+package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
@@ -6,9 +6,9 @@ import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateTicketTypeRequest;
 import ifmo.poster.event.dto.TicketTypeResponse;
 import ifmo.poster.event.dto.UpdateTicketTypeRequest;
-import ifmo.poster.event.entity.TicketType;
+import ifmo.poster.event.domain.TicketType;
 import ifmo.poster.event.mapper.TicketTypeMapper;
-import ifmo.poster.event.repository.TicketTypeRepository;
+import ifmo.poster.event.application.port.out.TicketTypeRecords;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -23,7 +23,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class TicketTypeService {
 
-    private final TicketTypeRepository ticketTypeRepository;
+    private final TicketTypeRecords ticketTypeRepository;
     private final Validator validator;
 
     public Mono<TicketTypeResponse> create(CreateTicketTypeRequest request) {

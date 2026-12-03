@@ -1,10 +1,10 @@
-package ifmo.poster.event.controller;
+package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.dto.CreateTagRequest;
 import ifmo.poster.event.dto.TagResponse;
 import ifmo.poster.event.dto.UpdateTagRequest;
-import ifmo.poster.event.service.TagService;
+import ifmo.poster.event.application.TagService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
