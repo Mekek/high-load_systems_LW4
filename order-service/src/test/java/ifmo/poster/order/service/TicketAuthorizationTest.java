@@ -1,16 +1,14 @@
 package ifmo.poster.order.service;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ifmo.poster.contracts.enums.Role;
 import ifmo.poster.contracts.enums.TicketStatus;
-import ifmo.poster.order.entity.Order;
-import ifmo.poster.order.entity.OrderItem;
-import ifmo.poster.order.entity.Ticket;
-import ifmo.poster.order.repository.TicketRepository;
+import ifmo.poster.order.application.TicketService;
+import ifmo.poster.order.application.port.out.OwnedTicket;
+import ifmo.poster.order.application.port.out.TicketQuery;
+import ifmo.poster.order.dto.TicketResponse;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import reactor.test.StepVerifier;
 
@@ -28,18 +25,18 @@ import reactor.test.StepVerifier;
 class TicketAuthorizationTest {
 
     @Mock
-    TicketRepository ticketRepository;
+    TicketQuery ticketQuery;
 
     TicketService ticketService;
 
     @BeforeEach
     void setUp() {
-        ticketService = new TicketService(ticketRepository);
+        ticketService = new TicketService(ticketQuery);
     }
 
     @Test
     void ordinaryUserCannotReadSomeoneElsesTicket() {
-        when(ticketRepository.findDetailedById(5L)).thenReturn(Optional.of(ticketOwnedBy(2L)));
+        when(ticketQuery.findDetailedById(5L)).thenReturn(Optional.of(ownedBy(2L)));
 
         StepVerifier.create(ticketService.getById(5L, user(1L)))
                 .expectError(AccessDeniedException.class)
@@ -48,20 +45,20 @@ class TicketAuthorizationTest {
 
     @Test
     void ordinaryUserListsOnlyOwnTickets() {
-        when(ticketRepository.findByOrderUserId(eq(1L), any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(ticketOwnedBy(1L))));
+        when(ticketQuery.findAll(1L, null, null, 0, 10))
+                .thenReturn(new PageImpl<>(List.of(ticketResponse())));
 
         StepVerifier.create(ticketService.findAll(null, null, 0, 10, user(1L)))
                 .expectNextMatches(page -> page.getTotalElements() == 1)
                 .verifyComplete();
 
-        verify(ticketRepository).findByOrderUserId(eq(1L), any(Pageable.class));
+        verify(ticketQuery).findAll(1L, null, null, 0, 10);
     }
 
     @Test
     void adminCanListAllTickets() {
-        when(ticketRepository.findAll(any(Pageable.class)))
-                .thenReturn(new PageImpl<>(List.of(ticketOwnedBy(1L), ticketOwnedBy(2L))));
+        when(ticketQuery.findAll(null, null, null, 0, 10))
+                .thenReturn(new PageImpl<>(List.of(ticketResponse(), ticketResponse())));
 
         StepVerifier.create(ticketService.findAll(
                         null,
@@ -73,24 +70,18 @@ class TicketAuthorizationTest {
                 .expectNextMatches(page -> page.getTotalElements() == 2)
                 .verifyComplete();
 
-        verify(ticketRepository).findAll(any(Pageable.class));
+        verify(ticketQuery).findAll(null, null, null, 0, 10);
     }
 
     private AuthenticatedUser user(Long id) {
         return new AuthenticatedUser(id, "user-" + id, Role.USER);
     }
 
-    private Ticket ticketOwnedBy(Long userId) {
-        Order order = new Order();
-        order.setUserId(userId);
-        OrderItem item = new OrderItem();
-        item.setOrder(order);
-        Ticket ticket = new Ticket();
-        ticket.setId(5L);
-        ticket.setEventId(10L);
-        ticket.setTicketTypeId(1L);
-        ticket.setStatus(TicketStatus.SOLD);
-        ticket.setOrderItem(item);
-        return ticket;
+    private OwnedTicket ownedBy(Long userId) {
+        return new OwnedTicket(ticketResponse(), userId);
+    }
+
+    private TicketResponse ticketResponse() {
+        return new TicketResponse(5L, 1L, 10L, 1L, TicketStatus.SOLD);
     }
 }

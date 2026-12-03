@@ -7,6 +7,10 @@ import static org.mockito.Mockito.when;
 import ifmo.poster.contracts.enums.OrderStatus;
 import ifmo.poster.contracts.enums.Role;
 import ifmo.poster.contracts.user.UserDto;
+import ifmo.poster.order.application.OrderService;
+import ifmo.poster.order.application.port.out.EventCatalog;
+import ifmo.poster.order.application.port.out.OrderStore;
+import ifmo.poster.order.application.port.out.UserDirectory;
 import ifmo.poster.order.dto.CreateOrderItemRequest;
 import ifmo.poster.order.dto.CreateOrderRequest;
 import ifmo.poster.order.dto.OrderResponse;
@@ -27,13 +31,13 @@ import reactor.test.StepVerifier;
 class OrderAuthorizationTest {
 
     @Mock
-    UserClientService userClientService;
+    UserDirectory userClientService;
 
     @Mock
-    EventClientService eventClientService;
+    EventCatalog eventClientService;
 
     @Mock
-    OrderPersistenceService persistenceService;
+    OrderStore persistenceService;
 
     OrderService orderService;
 

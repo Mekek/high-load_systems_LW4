@@ -1,9 +1,9 @@
-package ifmo.poster.order.controller;
+package ifmo.poster.order.adapter.in.web;
 
 import ifmo.poster.contracts.enums.TicketStatus;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.order.dto.TicketResponse;
-import ifmo.poster.order.service.TicketService;
+import ifmo.poster.order.application.TicketService;
 import ifmo.poster.security.JwtSupport;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package ifmo.poster.order.service;
+package ifmo.poster.order.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.enums.OrderStatus;
@@ -9,7 +9,10 @@ import ifmo.poster.order.dto.CreateOrderItemRequest;
 import ifmo.poster.order.dto.CreateOrderRequest;
 import ifmo.poster.order.dto.OrderResponse;
 import ifmo.poster.order.dto.UpdateOrderStatusRequest;
+import ifmo.poster.order.application.port.out.EventCatalog;
 import ifmo.poster.order.application.port.out.OrderEventPublisher;
+import ifmo.poster.order.application.port.out.OrderStore;
+import ifmo.poster.order.application.port.out.UserDirectory;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +32,9 @@ public class OrderService {
 
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
-    private final UserClientService userClientService;
-    private final EventClientService eventClientService;
-    private final OrderPersistenceService persistenceService;
+    private final UserDirectory userClientService;
+    private final EventCatalog eventClientService;
+    private final OrderStore persistenceService;
     private final OrderEventPublisher orderEventPublisher;
 
     public Mono<OrderResponse> create(CreateOrderRequest request, AuthenticatedUser actor) {

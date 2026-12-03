@@ -3,6 +3,7 @@ package ifmo.poster.order.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
+import ifmo.poster.order.adapter.out.client.UserClientService;
 import ifmo.poster.order.client.UserClient;
 import ifmo.poster.order.config.ClientsProperties;
 import ifmo.poster.order.config.ResilienceConfig;

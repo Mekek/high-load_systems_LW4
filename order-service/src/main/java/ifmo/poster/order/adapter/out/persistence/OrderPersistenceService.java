@@ -1,4 +1,4 @@
-package ifmo.poster.order.service;
+package ifmo.poster.order.adapter.out.persistence;
 
 import ifmo.poster.contracts.enums.OrderStatus;
 import ifmo.poster.contracts.enums.TicketStatus;
@@ -11,6 +11,7 @@ import ifmo.poster.order.entity.Order;
 import ifmo.poster.order.entity.OrderItem;
 import ifmo.poster.order.entity.Ticket;
 import ifmo.poster.order.mapper.OrderMapper;
+import ifmo.poster.order.application.port.out.OrderStore;
 import ifmo.poster.order.dto.OrderResponse;
 import ifmo.poster.order.repository.OrderRepository;
 import jakarta.persistence.EntityManager;
@@ -30,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
-public class OrderPersistenceService {
+public class OrderPersistenceService implements OrderStore {
 
     private final OrderRepository orderRepository;
 

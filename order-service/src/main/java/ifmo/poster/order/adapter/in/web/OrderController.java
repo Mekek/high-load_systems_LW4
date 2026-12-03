@@ -1,11 +1,11 @@
-package ifmo.poster.order.controller;
+package ifmo.poster.order.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.order.dto.BulkCreateOrdersRequest;
 import ifmo.poster.order.dto.CreateOrderRequest;
 import ifmo.poster.order.dto.OrderResponse;
 import ifmo.poster.order.dto.UpdateOrderStatusRequest;
-import ifmo.poster.order.service.OrderService;
+import ifmo.poster.order.application.OrderService;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;

@@ -1,9 +1,10 @@
-package ifmo.poster.order.service;
+package ifmo.poster.order.adapter.out.client;
 
 import ifmo.poster.contracts.event.EventBriefDto;
 import ifmo.poster.contracts.event.ReserveTicketsRequest;
 import ifmo.poster.contracts.event.TicketReservationDto;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
+import ifmo.poster.order.application.port.out.EventCatalog;
 import ifmo.poster.order.client.ClientFallbackSupport;
 import ifmo.poster.order.client.EventClient;
 import ifmo.poster.order.config.ClientsProperties;
@@ -15,7 +16,7 @@ import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
-public class EventClientService {
+public class EventClientService implements EventCatalog {
 
     private final EventClient eventClient;
     private final ClientsProperties clientsProperties;

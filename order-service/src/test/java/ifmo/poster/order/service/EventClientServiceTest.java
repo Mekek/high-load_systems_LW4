@@ -3,6 +3,7 @@ package ifmo.poster.order.service;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ifmo.poster.order.adapter.out.client.EventClientService;
 import ifmo.poster.order.client.EventClient;
 import ifmo.poster.order.config.ClientsProperties;
 import org.junit.jupiter.api.Test;

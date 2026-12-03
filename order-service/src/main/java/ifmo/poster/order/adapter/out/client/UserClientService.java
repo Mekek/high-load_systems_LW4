@@ -1,6 +1,7 @@
-package ifmo.poster.order.service;
+package ifmo.poster.order.adapter.out.client;
 
 import ifmo.poster.contracts.user.UserDto;
+import ifmo.poster.order.application.port.out.UserDirectory;
 import ifmo.poster.order.client.ClientFallbackSupport;
 import ifmo.poster.order.client.UserClient;
 import ifmo.poster.order.config.ClientsProperties;
@@ -13,7 +14,7 @@ import reactor.core.scheduler.Schedulers;
 
 @Service
 @RequiredArgsConstructor
-public class UserClientService {
+public class UserClientService implements UserDirectory {
 
     private final UserClient userClient;
     private final ClientsProperties clientsProperties;
