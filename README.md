@@ -74,8 +74,8 @@ docker compose exec kafka-1 kafka-topics `
 
 ## Пример работы с файлами
 
-Сначала получите JWT через `POST /api/auth/login`. Тестовый supervisor из
-миграции: `admin`, пароль `Poster123!`.
+Сначала получите JWT через `POST /api/auth/login`. Тестовый администратор из
+миграции: `admin`, пароль `Poster123!`, роль `ADMIN`.
 
 ```powershell
 $login = Invoke-RestMethod -Method Post `

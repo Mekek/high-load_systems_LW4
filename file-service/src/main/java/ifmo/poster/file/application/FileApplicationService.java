@@ -56,10 +56,10 @@ public class FileApplicationService implements FileUseCase {
     }
 
     @Override
-    public FileContent download(UUID id, Long actorId, boolean supervisor) {
+    public FileContent download(UUID id, Long actorId, boolean admin) {
         StoredFile file = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Файл не найден: id=" + id));
-        if (!supervisor && !file.ownerId().equals(actorId)) {
+        if (!admin && !file.ownerId().equals(actorId)) {
             throw new AccessDeniedException("Нельзя скачать чужой файл");
         }
         return new FileContent(file, storage.load(id));

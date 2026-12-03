@@ -19,3 +19,5 @@ databaseChangeLog:
       file: db/changelog/009-create-revoked-refresh-tokens.yaml
   - include:
       file: db/changelog/010-fix-kanye-email.yaml
+  - include:
+      file: db/changelog/011-merge-supervisor-into-admin.yaml

@@ -2,6 +2,7 @@ databaseChangeLog:
   - changeSet:
       id: 003-seed-users
       author: dev
+      validCheckSum: ANY
       changes:
         - insert:
             tableName: users
@@ -40,7 +41,7 @@ databaseChangeLog:
                   value: gangsta228@yandex.ru
               - column:
                   name: role
-                  value: ADMIN
+                  value: USER
 
         - insert:
             tableName: users
@@ -53,7 +54,7 @@ databaseChangeLog:
                   value: kkk1488@gmail.com
               - column:
                   name: role
-                  value: ADMIN
+                  value: USER
         
         - insert:
             tableName: users
@@ -66,4 +67,4 @@ databaseChangeLog:
                   value: legend1962@mail.ru
               - column:
                   name: role
-                  value: ADMIN
+                  value: USER

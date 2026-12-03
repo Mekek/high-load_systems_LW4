@@ -50,36 +50,36 @@ public class NotificationApplicationService implements NotificationUseCase {
     }
 
     @Override
-    public Notification get(Long id, Long actorId, boolean supervisor) {
+    public Notification get(Long id, Long actorId, boolean admin) {
         Notification notification = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Уведомление не найдено: id=" + id));
-        requireOwner(notification.userId(), actorId, supervisor);
+        requireOwner(notification.userId(), actorId, admin);
         return notification;
     }
 
     @Override
-    public List<Notification> findAll(Long actorId, boolean supervisor, Long userId, int page, int size) {
+    public List<Notification> findAll(Long actorId, boolean admin, Long userId, int page, int size) {
         Pagination.validate(page, size);
-        return repository.findAll(effectiveUserId(actorId, supervisor, userId), page, size);
+        return repository.findAll(effectiveUserId(actorId, admin, userId), page, size);
     }
 
     @Override
-    public long count(Long actorId, boolean supervisor, Long userId) {
-        return repository.count(effectiveUserId(actorId, supervisor, userId));
+    public long count(Long actorId, boolean admin, Long userId) {
+        return repository.count(effectiveUserId(actorId, admin, userId));
     }
 
     @Override
     @Transactional
-    public Notification markRead(Long id, Long actorId, boolean supervisor) {
-        return repository.save(get(id, actorId, supervisor).markRead());
+    public Notification markRead(Long id, Long actorId, boolean admin) {
+        return repository.save(get(id, actorId, admin).markRead());
     }
 
-    private Long effectiveUserId(Long actorId, boolean supervisor, Long requestedUserId) {
-        return supervisor ? requestedUserId : actorId;
+    private Long effectiveUserId(Long actorId, boolean admin, Long requestedUserId) {
+        return admin ? requestedUserId : actorId;
     }
 
-    private void requireOwner(Long userId, Long actorId, boolean supervisor) {
-        if (!supervisor && !userId.equals(actorId)) {
+    private void requireOwner(Long userId, Long actorId, boolean admin) {
+        if (!admin && !userId.equals(actorId)) {
             throw new AccessDeniedException("Нельзя просматривать чужие уведомления");
         }
     }

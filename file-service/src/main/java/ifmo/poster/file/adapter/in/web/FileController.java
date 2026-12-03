@@ -58,7 +58,7 @@ public class FileController {
     @GetMapping("/{id}")
     public Mono<ResponseEntity<Resource>> download(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return Mono.fromCallable(() -> useCase.download(id, actor.id(), actor.isSupervisor()))
+        return Mono.fromCallable(() -> useCase.download(id, actor.id(), actor.isAdmin()))
                 .subscribeOn(Schedulers.boundedElastic())
                 .map(FileController::response);
     }

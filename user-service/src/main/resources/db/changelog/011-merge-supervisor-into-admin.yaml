@@ -1,0 +1,23 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-merge-supervisor-into-admin
+      author: lab4
+      comment: >
+        SUPERVISOR переименован в ADMIN (бог системы). Старый каталожный ADMIN у менеджеров
+        демо-данных понижается до USER — каталог теперь ведёт только ADMIN.
+        Changeset нужен базам, где 003 и 005 уже выполнились в старой редакции.
+      changes:
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: role
+                  value: ADMIN
+            where: role = 'SUPERVISOR'
+        - update:
+            tableName: users
+            columns:
+              - column:
+                  name: role
+                  value: USER
+            where: "role = 'ADMIN' AND username IN ('chipinkos_manager', 'kanye_west_manager', 'kino_manager')"

@@ -29,7 +29,7 @@ public class NotificationController {
     @GetMapping("/{id}")
     public Mono<NotificationResponse> get(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return blocking(() -> NotificationResponse.from(useCase.get(id, actor.id(), actor.isSupervisor())));
+        return blocking(() -> NotificationResponse.from(useCase.get(id, actor.id(), actor.isAdmin())));
     }
 
     @GetMapping
@@ -43,8 +43,8 @@ public class NotificationController {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
         return blocking(() -> {
             response.getHeaders().set(Pagination.TOTAL_COUNT_HEADER,
-                    String.valueOf(useCase.count(actor.id(), actor.isSupervisor(), userId)));
-            return useCase.findAll(actor.id(), actor.isSupervisor(), userId, page, size)
+                    String.valueOf(useCase.count(actor.id(), actor.isAdmin(), userId)));
+            return useCase.findAll(actor.id(), actor.isAdmin(), userId, page, size)
                     .stream().map(NotificationResponse::from).toList();
         });
     }
@@ -52,7 +52,7 @@ public class NotificationController {
     @PatchMapping("/{id}/read")
     public Mono<NotificationResponse> markRead(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return blocking(() -> NotificationResponse.from(useCase.markRead(id, actor.id(), actor.isSupervisor())));
+        return blocking(() -> NotificationResponse.from(useCase.markRead(id, actor.id(), actor.isAdmin())));
     }
 
     private <T> Mono<T> blocking(java.util.concurrent.Callable<T> action) {
