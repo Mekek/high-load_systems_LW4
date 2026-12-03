@@ -1,9 +1,9 @@
-package ifmo.poster.user.controller;
+package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.user.dto.LoginRequest;
 import ifmo.poster.user.dto.RefreshTokenRequest;
 import ifmo.poster.user.dto.TokenResponse;
-import ifmo.poster.user.service.AuthService;
+import ifmo.poster.user.application.AuthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;

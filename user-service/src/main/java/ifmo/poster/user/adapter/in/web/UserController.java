@@ -1,4 +1,4 @@
-package ifmo.poster.user.controller;
+package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
@@ -8,7 +8,7 @@ import ifmo.poster.user.dto.CreateUserRequest;
 import ifmo.poster.user.dto.UpdateUserRequest;
 import ifmo.poster.user.dto.UpdateUserStatusRequest;
 import ifmo.poster.user.dto.UserResponse;
-import ifmo.poster.user.service.UserService;
+import ifmo.poster.user.application.UserService;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;

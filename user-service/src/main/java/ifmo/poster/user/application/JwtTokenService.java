@@ -1,10 +1,10 @@
-package ifmo.poster.user.service;
+package ifmo.poster.user.application;
 
 import com.nimbusds.jose.jwk.RSAKey;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
+import ifmo.poster.user.domain.UserAccount;
 import ifmo.poster.user.dto.TokenResponse;
-import ifmo.poster.user.entity.User;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -26,12 +26,12 @@ public class JwtTokenService {
         this.refreshExpirationSeconds = refreshExpirationSeconds;
     }
 
-    public TokenResponse issue(User user) {
+    public TokenResponse issue(UserAccount user) {
         AuthenticatedUser actor = new AuthenticatedUser(
-                user.getId(),
-                user.getUserName(),
-                user.getRole(),
-                user.getTokenVersion()
+                user.id(),
+                user.userName(),
+                user.role(),
+                user.tokenVersion()
         );
         String accessToken = JwtSupport.encode(rsaKey, actor, Duration.ofSeconds(expirationSeconds));
         String refreshToken = JwtSupport.encodeRefresh(

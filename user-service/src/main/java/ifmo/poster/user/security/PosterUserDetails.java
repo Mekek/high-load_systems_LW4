@@ -1,6 +1,6 @@
 package ifmo.poster.user.security;
 
-import ifmo.poster.user.entity.User;
+import ifmo.poster.user.domain.UserAccount;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
@@ -9,29 +9,29 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 public class PosterUserDetails implements UserDetails {
 
-    private final User user;
+    private final UserAccount account;
 
-    public PosterUserDetails(User user) {
-        this.user = user;
+    public PosterUserDetails(UserAccount account) {
+        this.account = account;
     }
 
-    public User getDomainUser() {
-        return user;
+    public UserAccount account() {
+        return account;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + account.role().name()));
     }
 
     @Override
     public String getPassword() {
-        return user.getPasswordHash();
+        return account.passwordHash();
     }
 
     @Override
     public String getUsername() {
-        return user.getUserName();
+        return account.userName();
     }
 
     @Override
@@ -41,7 +41,7 @@ public class PosterUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return !user.isLocked();
+        return !account.locked();
     }
 
     @Override
@@ -51,6 +51,6 @@ public class PosterUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return user.isEnabled();
+        return account.enabled();
     }
 }

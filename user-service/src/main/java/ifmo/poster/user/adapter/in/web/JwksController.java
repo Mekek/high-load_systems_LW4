@@ -1,4 +1,4 @@
-package ifmo.poster.user.controller;
+package ifmo.poster.user.adapter.in.web;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;

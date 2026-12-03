@@ -1,6 +1,6 @@
 package ifmo.poster.user.security;
 
-import ifmo.poster.user.repository.UserRepository;
+import ifmo.poster.user.application.port.out.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PosterUserDetailsService implements UserDetailsService {
 
-    private final UserRepository userRepository;
+    private final UserAccountRepository userAccountRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) {
-        return userRepository.findByUserName(username)
+        return userAccountRepository.findByUserName(username)
                 .map(PosterUserDetails::new)
                 .orElseThrow(() -> new UsernameNotFoundException("Пользователь не найден: " + username));
     }

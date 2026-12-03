@@ -13,13 +13,15 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import ifmo.poster.contracts.enums.Role;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
+import ifmo.poster.user.adapter.out.security.SpringAccountAuthentication;
+import ifmo.poster.user.application.AuthService;
+import ifmo.poster.user.application.JwtTokenService;
+import ifmo.poster.user.application.port.out.RefreshTokenRevocations;
+import ifmo.poster.user.domain.UserAccount;
 import ifmo.poster.user.dto.LoginRequest;
 import ifmo.poster.user.dto.RefreshTokenRequest;
 import ifmo.poster.user.dto.TokenResponse;
-import ifmo.poster.user.entity.RevokedRefreshToken;
-import ifmo.poster.user.entity.User;
 import ifmo.poster.user.exception.AuthenticationFailedException;
-import ifmo.poster.user.repository.RevokedRefreshTokenRepository;
 import ifmo.poster.user.security.PosterUserDetails;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,7 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -58,7 +59,7 @@ class AuthServiceTest {
     JwtTokenService jwtTokenService;
 
     @Mock
-    RevokedRefreshTokenRepository revokedRefreshTokenRepository;
+    RefreshTokenRevocations revocations;
 
     RSAKey rsaKey;
     PasswordEncoder passwordEncoder;
@@ -87,18 +88,17 @@ class AuthServiceTest {
             }
         });
         authService = new AuthService(
-                authenticationManager,
+                new SpringAccountAuthentication(authenticationManager, userDetailsService),
                 jwtTokenService,
                 jwtDecoder,
-                userDetailsService,
-                revokedRefreshTokenRepository,
+                revocations,
                 transactionTemplate
         );
     }
 
     @Test
     void acceptsCorrectPasswordAndReturnsToken() {
-        User user = user("alice", "Correct123!");
+        UserAccount user = user("alice", "Correct123!");
         TokenResponse expected = new TokenResponse("jwt", "refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
         when(jwtTokenService.issue(user)).thenReturn(expected);
@@ -130,7 +130,7 @@ class AuthServiceTest {
 
     @Test
     void refreshesPairWithValidRefreshToken() {
-        User user = user("alice", "Correct123!");
+        UserAccount user = user("alice", "Correct123!");
         String refreshJwt = JwtSupport.encodeRefresh(
                 rsaKey,
                 new AuthenticatedUser(1L, "alice", Role.USER),
@@ -138,6 +138,7 @@ class AuthServiceTest {
         );
         TokenResponse expected = new TokenResponse("new-access", "new-refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
+        when(revocations.revoke(any(), any(), any())).thenReturn(true);
         when(jwtTokenService.issue(user)).thenReturn(expected);
 
         TokenResponse actual = authService.refresh(new RefreshTokenRequest(refreshJwt)).block();
@@ -169,8 +170,7 @@ class AuthServiceTest {
 
     @Test
     void rejectsDisabledAndLockedUsersOnLoginAndRefresh() {
-        User disabled = user("disabled_user", "Correct123!");
-        disabled.setEnabled(false);
+        UserAccount disabled = user("disabled_user", "Correct123!").withStatus(false, false);
         when(userDetailsService.loadUserByUsername("disabled_user")).thenReturn(new PosterUserDetails(disabled));
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("disabled_user", "Correct123!")).block())
@@ -186,8 +186,7 @@ class AuthServiceTest {
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Учётная запись отключена");
 
-        User locked = user("locked_user", "Correct123!");
-        locked.setLocked(true);
+        UserAccount locked = user("locked_user", "Correct123!").withStatus(true, true);
         when(userDetailsService.loadUserByUsername("locked_user")).thenReturn(new PosterUserDetails(locked));
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("locked_user", "Correct123!")).block())
@@ -206,8 +205,7 @@ class AuthServiceTest {
 
     @Test
     void rejectsRevokedRefreshTokenWhenTokenVersionChanged() {
-        User user = user("alice", "Correct123!");
-        user.incrementTokenVersion();
+        UserAccount user = user("alice", "Correct123!").incrementTokenVersion();
         String staleRefreshJwt = JwtSupport.encodeRefresh(
                 rsaKey,
                 new AuthenticatedUser(1L, "alice", Role.USER, 0L),
@@ -227,7 +225,7 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "alice", Role.USER),
                 Duration.ofDays(1)
         );
-        when(revokedRefreshTokenRepository.existsById(any())).thenReturn(true);
+        when(revocations.exists(any())).thenReturn(true);
 
         assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(refreshJwt)).block())
                 .isInstanceOf(AuthenticationFailedException.class)
@@ -237,15 +235,14 @@ class AuthServiceTest {
 
     @Test
     void mapsConcurrentInsertConflictToRevokedExceptionOnRefresh() {
-        User user = user("alice", "Correct123!");
+        UserAccount user = user("alice", "Correct123!");
         String refreshJwt = JwtSupport.encodeRefresh(
                 rsaKey,
                 new AuthenticatedUser(1L, "alice", Role.USER),
                 Duration.ofDays(1)
         );
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
-        when(revokedRefreshTokenRepository.saveAndFlush(any(RevokedRefreshToken.class)))
-                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+        when(revocations.revoke(any(), any(), any())).thenReturn(false);
 
         assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(refreshJwt)).block())
                 .isInstanceOf(AuthenticationFailedException.class)
@@ -259,14 +256,15 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "alice", Role.USER),
                 Duration.ofDays(1)
         );
-        when(revokedRefreshTokenRepository.existsById(any())).thenReturn(false, true);
+        when(revocations.exists(any())).thenReturn(false, true);
+        when(revocations.revoke(any(), any(), any())).thenReturn(true);
 
         authService.logout(new RefreshTokenRequest(refreshJwt)).block();
         authService.logout(new RefreshTokenRequest(refreshJwt)).block();
 
-        verify(revokedRefreshTokenRepository).saveAndFlush(any(RevokedRefreshToken.class));
+        verify(revocations).revoke(any(), any(), any());
 
-        when(revokedRefreshTokenRepository.deleteAllExpiredBefore(any(Instant.class))).thenReturn(3);
+        when(revocations.deleteExpiredBefore(any(Instant.class))).thenReturn(3);
         assertThat(authService.purgeExpiredRefreshTokens()).isEqualTo(3);
     }
 
@@ -296,12 +294,16 @@ class AuthServiceTest {
                 .isInstanceOf(AuthenticationFailedException.class);
     }
 
-    private User user(String userName, String rawPassword) {
-        User user = new User();
-        user.setId(1L);
-        user.setUserName(userName);
-        user.setRole(Role.USER);
-        user.setPasswordHash(passwordEncoder.encode(rawPassword));
-        return user;
+    private UserAccount user(String userName, String rawPassword) {
+        return new UserAccount(
+                1L,
+                userName,
+                null,
+                passwordEncoder.encode(rawPassword),
+                Role.USER,
+                true,
+                false,
+                0L
+        );
     }
 }

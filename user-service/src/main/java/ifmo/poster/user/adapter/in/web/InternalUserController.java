@@ -1,7 +1,7 @@
-package ifmo.poster.user.controller;
+package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.contracts.user.UserDto;
-import ifmo.poster.user.service.UserService;
+import ifmo.poster.user.application.UserService;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;

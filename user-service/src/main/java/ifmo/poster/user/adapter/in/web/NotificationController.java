@@ -1,4 +1,4 @@
-package ifmo.poster.user.controller;
+package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
@@ -6,7 +6,7 @@ import ifmo.poster.security.JwtSupport;
 import ifmo.poster.user.dto.CreateNotificationRequest;
 import ifmo.poster.user.dto.NotificationResponse;
 import ifmo.poster.user.dto.UpdateNotificationRequest;
-import ifmo.poster.user.service.NotificationService;
+import ifmo.poster.user.application.NotificationService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
