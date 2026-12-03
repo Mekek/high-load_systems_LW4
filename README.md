@@ -10,6 +10,7 @@
 - асинхронные события заказов и файлов;
 - отдельный `notification-service`, который создаёт уведомления из Kafka;
 - отдельный `file-service` для загрузки и скачивания файлов;
+- S3-хранилище LocalStack для содержимого файлов;
 - Clean Architecture для новых сервисов: `domain`, `application`, порты и адаптеры;
 - PostgreSQL-базы `notification_db` и `file_db`, схемы создаёт Liquibase;
 - общие OpenAPI/Swagger и маршруты через Gateway;
@@ -28,6 +29,7 @@
 | `order-service` | заказы, билеты, Kafka producer | 8083 |
 | `notification-service` | Kafka consumer и уведомления | 8084 |
 | `file-service` | файлы, метаданные и Kafka producer | 8085 |
+| `localstack` | локальное Amazon S3 API для содержимого файлов | 4566 |
 | `config-server` | общая конфигурация | 8888 |
 | `eureka-server` | регистрация сервисов | 8761 |
 
@@ -50,6 +52,7 @@ Dockerfile'ы используют общий BuildKit-кэш Gradle. При п�
 
 - API и Swagger: `http://localhost:8080/swagger-ui.html`;
 - Eureka: `http://localhost:8761`;
+- LocalStack S3: `http://localhost:4566`;
 - health Gateway: `http://localhost:8080/actuator/health`.
 
 Если остался старый volume PostgreSQL, новые базы не создадутся скриптом
@@ -97,6 +100,17 @@ Invoke-WebRequest -Method Get `
 
 После загрузки `file-service` отправляет событие в Kafka. Уведомление можно
 получить через `GET /api/notifications`.
+
+Содержимое сохраняется в bucket `poster-files` через официальный Amazon S3 API.
+Метаданные файла хранятся отдельно в PostgreSQL (`file_db`). Для локального
+запуска используется LocalStack, а endpoint и учётные данные задаются
+переменными `S3_*`.
+
+Проверить объекты в bucket можно командой:
+
+```powershell
+docker compose exec localstack awslocal s3 ls s3://poster-files
+```
 
 ## Тесты
 
