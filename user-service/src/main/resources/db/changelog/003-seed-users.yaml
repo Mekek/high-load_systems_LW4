@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 003-seed-users
       author: dev
+      # Редакция до смены ролей менеджеров ADMIN→USER уже могла быть применена.
+      # ANY принимает её checksum; сами роли дочищает 011-merge-supervisor-into-admin.
       validCheckSum: ANY
       changes:
         - insert:
