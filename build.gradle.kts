@@ -52,6 +52,16 @@ subprojects {
 
     tasks.jacocoTestReport {
         dependsOn(tasks.test)
+        classDirectories.setFrom(
+            files(classDirectories.files.map {
+                fileTree(it) {
+                    exclude(
+                        "**/*Application.class",
+                        "**/config/**"
+                    )
+                }
+            })
+        )
         reports {
             xml.required.set(true)
             html.required.set(true)
@@ -74,10 +84,8 @@ subprojects {
                 files(classDirectories.files.map {
                     fileTree(it) {
                         exclude(
-                            "**/*Application*",
-                            "**/config/**",
-                            "**/OpenApiConfig*",
-                            "**/adapter/**"
+                            "**/*Application.class",
+                            "**/config/**"
                         )
                     }
                 })
