@@ -10,7 +10,7 @@ import ifmo.poster.file.domain.StoredFile;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,7 +60,7 @@ public class FileApplicationService implements FileUseCase {
         StoredFile file = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Файл не найден: id=" + id));
         if (!admin && !file.ownerId().equals(actorId)) {
-            throw new AccessDeniedException("Нельзя скачать чужой файл");
+            throw new ForbiddenException("Нельзя скачать чужой файл");
         }
         return new FileContent(file, storage.load(id));
     }

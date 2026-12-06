@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 
 class FileApplicationServiceTest {
     private final Map<UUID, StoredFile> metadata = new HashMap<>();
@@ -42,6 +42,6 @@ class FileApplicationServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         StoredFile file = service.upload(5L, "x", null, new byte[] {1});
         assertThatThrownBy(() -> service.download(file.id(), 8L, false))
-                .isInstanceOf(AccessDeniedException.class);
+                .isInstanceOf(ForbiddenException.class);
     }
 }

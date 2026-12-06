@@ -1,5 +1,6 @@
 package ifmo.poster.file.adapter.in.web;
 
+import ifmo.poster.contracts.exception.ForbiddenException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.http.HttpStatus;
@@ -17,7 +18,7 @@ public class FileExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler({AccessDeniedException.class, ForbiddenException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
     ProblemDetail forbidden(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());

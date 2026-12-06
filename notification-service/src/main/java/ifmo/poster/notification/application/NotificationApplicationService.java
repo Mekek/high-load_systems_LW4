@@ -9,7 +9,7 @@ import ifmo.poster.notification.application.port.out.NotificationEventPublisher;
 import ifmo.poster.notification.domain.Notification;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,7 +80,7 @@ public class NotificationApplicationService implements NotificationUseCase {
 
     private void requireOwner(Long userId, Long actorId, boolean admin) {
         if (!admin && !userId.equals(actorId)) {
-            throw new AccessDeniedException("Нельзя просматривать чужие уведомления");
+            throw new ForbiddenException("Нельзя просматривать чужие уведомления");
         }
     }
 }

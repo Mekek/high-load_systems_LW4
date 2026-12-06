@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 
 class NotificationApplicationServiceTest {
     private final MemoryRepository repository = new MemoryRepository();
@@ -33,7 +33,7 @@ class NotificationApplicationServiceTest {
         Notification notification = repository.values.getFirst();
         assertThat(service.get(notification.id(), 7L, false)).isEqualTo(notification);
         assertThatThrownBy(() -> service.get(notification.id(), 8L, false))
-                .isInstanceOf(AccessDeniedException.class);
+                .isInstanceOf(ForbiddenException.class);
         assertThat(service.markRead(notification.id(), 7L, false).read()).isTrue();
     }
 
