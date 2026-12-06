@@ -1,7 +1,7 @@
 package ifmo.poster.order.config;
 
 import ifmo.poster.contracts.exception.ApplicationException;
-import ifmo.poster.order.client.ApplicationExceptions;
+import ifmo.poster.order.adapter.out.client.ApplicationExceptions;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.common.circuitbreaker.configuration.CircuitBreakerConfigCustomizer;
 import io.github.resilience4j.common.retry.configuration.RetryConfigCustomizer;

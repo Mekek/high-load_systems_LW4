@@ -1,14 +1,14 @@
-package ifmo.poster.order.dto;
+package ifmo.poster.order.domain;
 
 import ifmo.poster.contracts.enums.OrderStatus;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record OrderResponse(
+public record CustomerOrder(
         Long id,
         Long userId,
         OrderStatus status,
         LocalDateTime createdAt,
-        List<OrderItemResponse> items
+        List<OrderLine> items
 ) {
 }

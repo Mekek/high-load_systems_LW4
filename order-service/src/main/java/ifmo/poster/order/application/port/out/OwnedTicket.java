@@ -1,6 +1,6 @@
 package ifmo.poster.order.application.port.out;
 
-import ifmo.poster.order.dto.TicketResponse;
+import ifmo.poster.order.domain.SoldTicket;
 
-public record OwnedTicket(TicketResponse response, Long ownerId) {
+public record OwnedTicket(SoldTicket response, Long ownerId) {
 }

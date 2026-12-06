@@ -1,13 +1,14 @@
 package ifmo.poster.order.adapter.out.persistence;
 
 import ifmo.poster.contracts.enums.TicketStatus;
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.order.application.port.out.OwnedTicket;
 import ifmo.poster.order.application.port.out.TicketQuery;
-import ifmo.poster.order.dto.TicketResponse;
-import ifmo.poster.order.entity.Ticket;
-import ifmo.poster.order.mapper.OrderMapper;
-import ifmo.poster.order.repository.TicketRepository;
+import ifmo.poster.order.domain.SoldTicket;
+import ifmo.poster.order.adapter.out.persistence.Ticket;
+import ifmo.poster.order.adapter.out.persistence.OrderMapper;
+import ifmo.poster.order.adapter.out.persistence.TicketRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,19 +24,22 @@ public class JpaTicketQuery implements TicketQuery {
     @Override
     public Optional<OwnedTicket> findDetailedById(Long id) {
         return ticketRepository.findDetailedById(id).map(ticket -> new OwnedTicket(
-                OrderMapper.toTicketResponse(ticket),
+                OrderMapper.toSoldTicket(ticket),
                 ownerId(ticket)
         ));
     }
 
     @Override
-    public Page<TicketResponse> findAll(Long ownerId, Long eventId, TicketStatus status, int page, int size) {
+    public PageResult<SoldTicket> findAll(Long ownerId, Long eventId, TicketStatus status, int page, int size) {
         Pagination.validate(page, size);
         PageRequest pageable = PageRequest.of(page, size);
-        Page<Ticket> tickets = ownerId == null
+        var tickets = ownerId == null
                 ? findForAdmin(eventId, status, pageable)
                 : findForOwner(ownerId, eventId, status, pageable);
-        return tickets.map(OrderMapper::toTicketResponse);
+        return new PageResult<>(
+                tickets.getContent().stream().map(OrderMapper::toSoldTicket).toList(),
+                tickets.getTotalElements()
+        );
     }
 
     private Page<Ticket> findForAdmin(Long eventId, TicketStatus status, PageRequest pageable) {

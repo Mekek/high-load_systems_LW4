@@ -1,6 +1,6 @@
-package ifmo.poster.order.repository;
+package ifmo.poster.order.adapter.out.persistence;
 
-import ifmo.poster.order.entity.Ticket;
+import ifmo.poster.order.adapter.out.persistence.Ticket;
 import ifmo.poster.contracts.enums.TicketStatus;
 import jakarta.persistence.LockModeType;
 import java.util.List;

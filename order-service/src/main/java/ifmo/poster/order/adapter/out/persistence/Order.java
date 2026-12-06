@@ -1,4 +1,4 @@
-package ifmo.poster.order.entity;
+package ifmo.poster.order.adapter.out.persistence;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;

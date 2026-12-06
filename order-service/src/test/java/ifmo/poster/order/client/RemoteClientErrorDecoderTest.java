@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import feign.Request;
 import feign.Response;
 import feign.codec.ErrorDecoder;
+import ifmo.poster.order.adapter.out.client.RemoteClientErrorDecoder;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import java.nio.charset.StandardCharsets;

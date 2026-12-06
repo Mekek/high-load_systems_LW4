@@ -2,8 +2,8 @@ package ifmo.poster.order.adapter.out.client;
 
 import ifmo.poster.contracts.user.UserDto;
 import ifmo.poster.order.application.port.out.UserDirectory;
-import ifmo.poster.order.client.ClientFallbackSupport;
-import ifmo.poster.order.client.UserClient;
+import ifmo.poster.order.adapter.out.client.ClientFallbackSupport;
+import ifmo.poster.order.adapter.out.client.UserClient;
 import ifmo.poster.order.config.ClientsProperties;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;

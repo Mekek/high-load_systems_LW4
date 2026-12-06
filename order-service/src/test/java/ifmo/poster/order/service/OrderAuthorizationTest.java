@@ -11,9 +11,9 @@ import ifmo.poster.order.application.OrderService;
 import ifmo.poster.order.application.port.out.EventCatalog;
 import ifmo.poster.order.application.port.out.OrderStore;
 import ifmo.poster.order.application.port.out.UserDirectory;
-import ifmo.poster.order.dto.CreateOrderItemRequest;
-import ifmo.poster.order.dto.CreateOrderRequest;
-import ifmo.poster.order.dto.OrderResponse;
+import ifmo.poster.order.domain.OrderItemDraft;
+import ifmo.poster.order.domain.OrderDraft;
+import ifmo.poster.order.domain.CustomerOrder;
 import ifmo.poster.security.AuthenticatedUser;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
+import ifmo.poster.contracts.support.PageResult;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -49,13 +49,13 @@ class OrderAuthorizationTest {
 
     @Test
     void ordinaryUserCannotCreateOrderForSomeoneElse() {
-        var request = new CreateOrderRequest(
+        var request = new OrderDraft(
                 2L,
-                List.of(new CreateOrderItemRequest(10L, 20L, 1))
+                List.of(new OrderItemDraft(10L, 20L, 1))
         );
 
         StepVerifier.create(orderService.create(request, user(1L)))
-                .expectError(AccessDeniedException.class)
+                .expectError(ForbiddenException.class)
                 .verify();
 
         verifyNoInteractions(userClientService, eventClientService, persistenceService);
@@ -63,7 +63,7 @@ class OrderAuthorizationTest {
 
     @Test
     void ordinaryUserListIsAlwaysLimitedToOwnOrders() {
-        when(persistenceService.findAll(1L, 0, 20)).thenReturn(new PageImpl<>(List.of()));
+        when(persistenceService.findAll(1L, 0, 20)).thenReturn(new PageResult<>(List.of(), 0));
 
         StepVerifier.create(orderService.findAll(999L, 0, 20, user(1L)))
                 .expectNextCount(1)
@@ -74,7 +74,7 @@ class OrderAuthorizationTest {
 
     @Test
     void ordinaryUserCannotReadSomeoneElsesOrder() {
-        when(persistenceService.getById(10L)).thenReturn(new OrderResponse(
+        when(persistenceService.getById(10L)).thenReturn(new CustomerOrder(
                 10L,
                 2L,
                 OrderStatus.PENDING,
@@ -83,13 +83,13 @@ class OrderAuthorizationTest {
         ));
 
         StepVerifier.create(orderService.getById(10L, user(1L)))
-                .expectError(AccessDeniedException.class)
+                .expectError(ForbiddenException.class)
                 .verify();
     }
 
     @Test
     void adminCanListAllOrders() {
-        when(persistenceService.findAll(null, 0, 20)).thenReturn(new PageImpl<>(List.of()));
+        when(persistenceService.findAll(null, 0, 20)).thenReturn(new PageResult<>(List.of(), 0));
         AuthenticatedUser admin = new AuthenticatedUser(100L, "admin", Role.ADMIN);
 
         StepVerifier.create(orderService.findAll(null, 0, 20, admin))
@@ -101,16 +101,16 @@ class OrderAuthorizationTest {
 
     @Test
     void lockedOrDisabledUserCannotCreateOrder() {
-        var request = new CreateOrderRequest(
+        var request = new OrderDraft(
                 1L,
-                List.of(new CreateOrderItemRequest(10L, 20L, 1))
+                List.of(new OrderItemDraft(10L, 20L, 1))
         );
         when(userClientService.getById(1L)).thenReturn(
                 Mono.just(new UserDto(1L, "user-1", "u@e.com", Role.USER, true, true))
         );
 
         StepVerifier.create(orderService.create(request, user(1L)))
-                .expectError(AccessDeniedException.class)
+                .expectError(ForbiddenException.class)
                 .verify();
 
         verifyNoInteractions(eventClientService, persistenceService);

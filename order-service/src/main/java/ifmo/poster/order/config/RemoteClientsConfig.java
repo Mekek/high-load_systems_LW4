@@ -2,7 +2,7 @@ package ifmo.poster.order.config;
 
 import feign.RequestInterceptor;
 import feign.codec.ErrorDecoder;
-import ifmo.poster.order.client.RemoteClientErrorDecoder;
+import ifmo.poster.order.adapter.out.client.RemoteClientErrorDecoder;
 import ifmo.poster.security.JwtSupport;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,6 +1,6 @@
-package ifmo.poster.order.repository;
+package ifmo.poster.order.adapter.out.persistence;
 
-import ifmo.poster.order.entity.Order;
+import ifmo.poster.order.adapter.out.persistence.Order;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

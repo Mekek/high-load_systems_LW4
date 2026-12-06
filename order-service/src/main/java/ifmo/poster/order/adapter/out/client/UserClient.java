@@ -1,4 +1,4 @@
-package ifmo.poster.order.client;
+package ifmo.poster.order.adapter.out.client;
 
 import ifmo.poster.contracts.user.UserDto;
 import org.springframework.cloud.openfeign.FeignClient;

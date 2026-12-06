@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.order.adapter.out.client.UserClientService;
-import ifmo.poster.order.client.UserClient;
+import ifmo.poster.order.adapter.out.client.UserClient;
 import ifmo.poster.order.config.ClientsProperties;
 import ifmo.poster.order.config.ResilienceConfig;
-import ifmo.poster.order.exception.ServiceUnavailableException;
+import ifmo.poster.order.adapter.out.client.ServiceUnavailableException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

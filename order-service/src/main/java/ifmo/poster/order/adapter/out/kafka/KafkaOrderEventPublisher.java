@@ -3,7 +3,7 @@ package ifmo.poster.order.adapter.out.kafka;
 import ifmo.poster.contracts.messaging.DomainEvent;
 import ifmo.poster.contracts.messaging.Topics;
 import ifmo.poster.order.application.port.out.OrderEventPublisher;
-import ifmo.poster.order.dto.OrderResponse;
+import ifmo.poster.order.domain.CustomerOrder;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -19,17 +19,17 @@ public class KafkaOrderEventPublisher implements OrderEventPublisher {
     }
 
     @Override
-    public void orderCreated(OrderResponse order) {
+    public void orderCreated(CustomerOrder order) {
         publish("ORDER_CREATED", order, "Заказ №" + order.id() + " создан");
     }
 
     @Override
-    public void orderStatusChanged(OrderResponse order) {
+    public void orderStatusChanged(CustomerOrder order) {
         publish("ORDER_" + order.status().name(), order,
                 "Статус заказа №" + order.id() + ": " + order.status());
     }
 
-    private void publish(String type, OrderResponse order, String message) {
+    private void publish(String type, CustomerOrder order, String message) {
         DomainEvent event = DomainEvent.of(type, order.userId(), Map.of(
                 "orderId", order.id(),
                 "status", order.status().name(),

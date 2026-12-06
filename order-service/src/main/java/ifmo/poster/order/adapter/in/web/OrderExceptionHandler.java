@@ -1,8 +1,9 @@
 package ifmo.poster.order.adapter.in.web;
 
 import ifmo.poster.contracts.exception.ConflictException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
-import ifmo.poster.order.exception.ServiceUnavailableException;
+import ifmo.poster.order.adapter.out.client.ServiceUnavailableException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,9 +20,9 @@ public class OrderExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(OrderExceptionHandler.class);
 
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler({AccessDeniedException.class, ForbiddenException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
-    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
+    public ProblemDetail handleAccessDenied(RuntimeException exception) {
         return problem(HttpStatus.FORBIDDEN, "Доступ запрещён", exception.getMessage());
     }
 

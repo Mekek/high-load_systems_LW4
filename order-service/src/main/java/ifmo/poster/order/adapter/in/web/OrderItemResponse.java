@@ -1,4 +1,4 @@
-package ifmo.poster.order.dto;
+package ifmo.poster.order.adapter.in.web;
 
 import java.math.BigDecimal;
 import java.util.List;

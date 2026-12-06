@@ -1,4 +1,4 @@
-package ifmo.poster.order.client;
+package ifmo.poster.order.adapter.out.client;
 
 import feign.Response;
 import feign.codec.ErrorDecoder;

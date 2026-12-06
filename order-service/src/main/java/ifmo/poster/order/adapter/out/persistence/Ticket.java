@@ -1,4 +1,4 @@
-package ifmo.poster.order.entity;
+package ifmo.poster.order.adapter.out.persistence;
 
 import ifmo.poster.contracts.enums.TicketStatus;
 import jakarta.persistence.*;

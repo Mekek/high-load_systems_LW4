@@ -5,22 +5,23 @@ import ifmo.poster.contracts.enums.TicketStatus;
 import ifmo.poster.contracts.event.TicketReservationDto;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
-import ifmo.poster.order.dto.CreateOrderItemRequest;
-import ifmo.poster.order.dto.CreateOrderRequest;
-import ifmo.poster.order.entity.Order;
-import ifmo.poster.order.entity.OrderItem;
-import ifmo.poster.order.entity.Ticket;
-import ifmo.poster.order.mapper.OrderMapper;
+import ifmo.poster.contracts.support.PageResult;
+import ifmo.poster.contracts.support.Pagination;
+import ifmo.poster.order.domain.OrderItemDraft;
+import ifmo.poster.order.domain.OrderDraft;
+import ifmo.poster.order.adapter.out.persistence.Order;
+import ifmo.poster.order.adapter.out.persistence.OrderItem;
+import ifmo.poster.order.adapter.out.persistence.Ticket;
+import ifmo.poster.order.adapter.out.persistence.OrderMapper;
 import ifmo.poster.order.application.port.out.OrderStore;
-import ifmo.poster.order.dto.OrderResponse;
-import ifmo.poster.order.repository.OrderRepository;
+import ifmo.poster.order.domain.CustomerOrder;
+import ifmo.poster.order.adapter.out.persistence.OrderRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +47,7 @@ public class OrderPersistenceService implements OrderStore {
     }
 
     @Transactional
-    public OrderResponse createPendingOrder(CreateOrderRequest request, List<TicketReservationDto> reservations) {
+    public CustomerOrder createPendingOrder(OrderDraft request, List<TicketReservationDto> reservations) {
         if (request.items().size() != reservations.size()) {
             throw new IllegalStateException("Количество резервов не совпадает с позициями заказа");
         }
@@ -58,7 +59,7 @@ public class OrderPersistenceService implements OrderStore {
 
         List<OrderItem> items = new ArrayList<>();
         for (int i = 0; i < request.items().size(); i++) {
-            CreateOrderItemRequest itemRequest = request.items().get(i);
+            OrderItemDraft itemRequest = request.items().get(i);
             TicketReservationDto reservation = reservations.get(i);
 
             OrderItem item = new OrderItem();
@@ -88,22 +89,25 @@ public class OrderPersistenceService implements OrderStore {
     }
 
     @Transactional(readOnly = true)
-    public OrderResponse getById(Long id) {
+    public CustomerOrder getById(Long id) {
         return OrderMapper.toResponse(requireDetailed(id));
     }
 
     @Transactional(readOnly = true)
-    public Page<OrderResponse> findAll(Long userId, int page, int size) {
-        ifmo.poster.contracts.support.Pagination.validate(page, size);
+    public PageResult<CustomerOrder> findAll(Long userId, int page, int size) {
+        Pagination.validate(page, size);
         PageRequest pageable = PageRequest.of(page, size);
-        Page<Order> orders = userId == null
+        var orders = userId == null
                 ? orderRepository.findAll(pageable)
                 : orderRepository.findByUserId(userId, pageable);
-        return orders.map(OrderMapper::toResponse);
+        return new PageResult<>(
+                orders.getContent().stream().map(OrderMapper::toResponse).toList(),
+                orders.getTotalElements()
+        );
     }
 
     @Transactional
-    public OrderResponse confirm(Long id) {
+    public CustomerOrder confirm(Long id) {
         Order order = requireDetailed(id);
         if (order.getStatus() == OrderStatus.CANCELLED) {
             throw new ConflictException("Нельзя подтвердить отменённый заказ: id=" + id);
@@ -118,7 +122,7 @@ public class OrderPersistenceService implements OrderStore {
     }
 
     @Transactional
-    public OrderResponse markCancelled(Long id) {
+    public CustomerOrder markCancelled(Long id) {
         Order order = requireDetailed(id);
         if (order.getStatus() == OrderStatus.CANCELLED) {
             return OrderMapper.toResponse(order);

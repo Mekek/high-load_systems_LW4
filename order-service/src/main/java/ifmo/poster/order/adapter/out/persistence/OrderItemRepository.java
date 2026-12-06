@@ -1,7 +1,7 @@
-package ifmo.poster.order.repository;
+package ifmo.poster.order.adapter.out.persistence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import ifmo.poster.order.entity.OrderItem;
+import ifmo.poster.order.adapter.out.persistence.OrderItem;
 
 import java.util.List;
 import java.util.Optional;

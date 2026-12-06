@@ -1,8 +1,8 @@
 package ifmo.poster.order.application.port.out;
 
-import ifmo.poster.order.dto.OrderResponse;
+import ifmo.poster.order.domain.CustomerOrder;
 
 public interface OrderEventPublisher {
-    void orderCreated(OrderResponse order);
-    void orderStatusChanged(OrderResponse order);
+    void orderCreated(CustomerOrder order);
+    void orderStatusChanged(CustomerOrder order);
 }

@@ -1,11 +1,11 @@
-package ifmo.poster.order.mapper;
+package ifmo.poster.order.adapter.out.persistence;
 
-import ifmo.poster.order.dto.OrderItemResponse;
-import ifmo.poster.order.dto.OrderResponse;
-import ifmo.poster.order.dto.TicketResponse;
-import ifmo.poster.order.entity.Order;
-import ifmo.poster.order.entity.OrderItem;
-import ifmo.poster.order.entity.Ticket;
+import ifmo.poster.order.domain.OrderLine;
+import ifmo.poster.order.domain.CustomerOrder;
+import ifmo.poster.order.domain.SoldTicket;
+import ifmo.poster.order.adapter.out.persistence.Order;
+import ifmo.poster.order.adapter.out.persistence.OrderItem;
+import ifmo.poster.order.adapter.out.persistence.Ticket;
 import java.util.List;
 
 public final class OrderMapper {
@@ -14,11 +14,11 @@ public final class OrderMapper {
         throw new AssertionError("Suppress default constructor for noninstantiability");
     }
 
-    public static OrderResponse toResponse(Order order) {
-        List<OrderItemResponse> items = order.getItems().stream()
+    public static CustomerOrder toResponse(Order order) {
+        List<OrderLine> items = order.getItems().stream()
                 .map(OrderMapper::toItemResponse)
                 .toList();
-        return new OrderResponse(
+        return new CustomerOrder(
                 order.getId(),
                 order.getUserId(),
                 order.getStatus(),
@@ -27,11 +27,11 @@ public final class OrderMapper {
         );
     }
 
-    public static OrderItemResponse toItemResponse(OrderItem item) {
-        List<TicketResponse> tickets = item.getTickets().stream()
-                .map(OrderMapper::toTicketResponse)
+    public static OrderLine toItemResponse(OrderItem item) {
+        List<SoldTicket> tickets = item.getTickets().stream()
+                .map(OrderMapper::toSoldTicket)
                 .toList();
-        return new OrderItemResponse(
+        return new OrderLine(
                 item.getId(),
                 item.getEventId(),
                 item.getTicketTypeId(),
@@ -42,9 +42,9 @@ public final class OrderMapper {
         );
     }
 
-    public static TicketResponse toTicketResponse(Ticket ticket) {
+    public static SoldTicket toSoldTicket(Ticket ticket) {
         Long orderItemId = ticket.getOrderItem() == null ? null : ticket.getOrderItem().getId();
-        return new TicketResponse(
+        return new SoldTicket(
                 ticket.getId(),
                 orderItemId,
                 ticket.getEventId(),

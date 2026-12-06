@@ -1,24 +1,24 @@
 package ifmo.poster.order.application.port.out;
 
 import ifmo.poster.contracts.event.TicketReservationDto;
-import ifmo.poster.order.dto.CreateOrderRequest;
-import ifmo.poster.order.dto.OrderResponse;
+import ifmo.poster.contracts.support.PageResult;
+import ifmo.poster.order.domain.OrderDraft;
+import ifmo.poster.order.domain.CustomerOrder;
 import java.util.List;
-import org.springframework.data.domain.Page;
 
 public interface OrderStore {
 
     void clearAllData();
 
-    OrderResponse createPendingOrder(CreateOrderRequest request, List<TicketReservationDto> reservations);
+    CustomerOrder createPendingOrder(OrderDraft request, List<TicketReservationDto> reservations);
 
-    OrderResponse getById(Long id);
+    CustomerOrder getById(Long id);
 
-    Page<OrderResponse> findAll(Long userId, int page, int size);
+    PageResult<CustomerOrder> findAll(Long userId, int page, int size);
 
-    OrderResponse confirm(Long id);
+    CustomerOrder confirm(Long id);
 
-    OrderResponse markCancelled(Long id);
+    CustomerOrder markCancelled(Long id);
 
     List<String> reservationIdsForCancellation(Long orderId);
 }

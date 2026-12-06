@@ -1,8 +1,8 @@
-package ifmo.poster.order.dto;
+package ifmo.poster.order.domain;
 
 import ifmo.poster.contracts.enums.TicketStatus;
 
-public record TicketResponse(
+public record SoldTicket(
         Long id,
         Long orderItemId,
         Long eventId,

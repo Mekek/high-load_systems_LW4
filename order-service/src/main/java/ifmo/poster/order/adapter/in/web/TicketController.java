@@ -2,8 +2,9 @@ package ifmo.poster.order.adapter.in.web;
 
 import ifmo.poster.contracts.enums.TicketStatus;
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.order.dto.TicketResponse;
+import ifmo.poster.order.adapter.in.web.TicketResponse;
 import ifmo.poster.order.application.TicketService;
+import ifmo.poster.order.domain.SoldTicket;
 import ifmo.poster.security.JwtSupport;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ public class TicketController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return ticketService.getById(id, JwtSupport.authenticatedUser(jwt));
+        return ticketService.getById(id, JwtSupport.authenticatedUser(jwt)).map(TicketController::toResponse);
     }
 
     @GetMapping
@@ -44,7 +45,17 @@ public class TicketController {
     ) {
         return ticketService.findAll(eventId, status, page, size, JwtSupport.authenticatedUser(jwt))
                 .doOnNext(result -> response.getHeaders()
-                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.getTotalElements())))
-                .map(Page::getContent);
+                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.totalElements())))
+                .map(result -> result.content().stream().map(TicketController::toResponse).toList());
+    }
+
+    private static TicketResponse toResponse(SoldTicket ticket) {
+        return new TicketResponse(
+                ticket.id(),
+                ticket.orderItemId(),
+                ticket.eventId(),
+                ticket.ticketTypeId(),
+                ticket.status()
+        );
     }
 }

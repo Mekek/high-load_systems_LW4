@@ -5,10 +5,9 @@ import ifmo.poster.contracts.enums.OrderStatus;
 import ifmo.poster.contracts.event.ReserveTicketsRequest;
 import ifmo.poster.contracts.event.TicketReservationDto;
 import ifmo.poster.contracts.exception.ConflictException;
-import ifmo.poster.order.dto.CreateOrderItemRequest;
-import ifmo.poster.order.dto.CreateOrderRequest;
-import ifmo.poster.order.dto.OrderResponse;
-import ifmo.poster.order.dto.UpdateOrderStatusRequest;
+import ifmo.poster.order.domain.OrderItemDraft;
+import ifmo.poster.order.domain.OrderDraft;
+import ifmo.poster.order.domain.CustomerOrder;
 import ifmo.poster.order.application.port.out.EventCatalog;
 import ifmo.poster.order.application.port.out.OrderEventPublisher;
 import ifmo.poster.order.application.port.out.OrderStore;
@@ -19,8 +18,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.support.PageResult;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -37,14 +36,14 @@ public class OrderService {
     private final OrderStore persistenceService;
     private final OrderEventPublisher orderEventPublisher;
 
-    public Mono<OrderResponse> create(CreateOrderRequest request, AuthenticatedUser actor) {
+    public Mono<CustomerOrder> create(OrderDraft request, AuthenticatedUser actor) {
         if (!actor.isAdmin() && !actor.owns(request.userId())) {
-            return Mono.error(new AccessDeniedException("Нельзя создать заказ для другого пользователя"));
+            return Mono.error(new ForbiddenException("Нельзя создать заказ для другого пользователя"));
         }
         return userClientService.getById(request.userId())
                 .flatMap(user -> {
                     if (!user.isActive()) {
-                        return Mono.error(new AccessDeniedException(
+                        return Mono.error(new ForbiddenException(
                                 "Учётная запись пользователя отключена или заблокирована"
                         ));
                     }
@@ -55,8 +54,8 @@ public class OrderService {
                 .doOnNext(orderEventPublisher::orderCreated);
     }
 
-    public Mono<List<OrderResponse>> createBulk(
-            List<CreateOrderRequest> requests,
+    public Mono<List<CustomerOrder>> createBulk(
+            List<OrderDraft> requests,
             AuthenticatedUser actor
     ) {
         return Flux.fromIterable(requests)
@@ -69,12 +68,12 @@ public class OrderService {
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Mono<OrderResponse> getById(Long id, AuthenticatedUser actor) {
+    public Mono<CustomerOrder> getById(Long id, AuthenticatedUser actor) {
         return blocking(() -> persistenceService.getById(id))
                 .map(response -> requireOwnerOrAdmin(response, actor));
     }
 
-    public Mono<Page<OrderResponse>> findAll(
+    public Mono<PageResult<CustomerOrder>> findAll(
             Long userId,
             int page,
             int size,
@@ -84,22 +83,22 @@ public class OrderService {
         return blocking(() -> persistenceService.findAll(effectiveUserId, page, size));
     }
 
-    public Mono<OrderResponse> updateStatus(
+    public Mono<CustomerOrder> updateStatus(
             Long id,
-            UpdateOrderStatusRequest request,
+            OrderStatus status,
             AuthenticatedUser actor
     ) {
         return getById(id, actor).flatMap(existing -> {
-            if (request.status() == OrderStatus.CONFIRMED) {
+            if (status == OrderStatus.CONFIRMED) {
                 if (!actor.isAdmin()) {
-                    return Mono.error(new AccessDeniedException(
+                    return Mono.error(new ForbiddenException(
                             "Подтверждать заказы может только admin"
                     ));
                 }
                 return blocking(() -> persistenceService.confirm(id))
                         .doOnNext(orderEventPublisher::orderStatusChanged);
             }
-            if (request.status() == OrderStatus.CANCELLED) {
+            if (status == OrderStatus.CANCELLED) {
                 return cancel(existing, actor);
             }
             return Mono.error(new ConflictException(
@@ -108,9 +107,9 @@ public class OrderService {
         });
     }
 
-    public Mono<OrderResponse> cancel(OrderResponse order, AuthenticatedUser actor) {
+    public Mono<CustomerOrder> cancel(CustomerOrder order, AuthenticatedUser actor) {
         if (!actor.isAdmin() && !actor.owns(order.userId())) {
-            return Mono.error(new AccessDeniedException(
+            return Mono.error(new ForbiddenException(
                     "Нельзя отменить чужой заказ"
             ));
         }
@@ -120,7 +119,7 @@ public class OrderService {
                 ? blocking(() -> persistenceService.reservationIdsForCancellation(order.id()))
                 : userClientService.getById(order.userId()).flatMap(user -> {
                     if (!user.isActive()) {
-                        return Mono.error(new AccessDeniedException(
+                        return Mono.error(new ForbiddenException(
                                 "Учётная запись пользователя отключена или заблокирована"
                         ));
                     }
@@ -142,7 +141,7 @@ public class OrderService {
                 .doOnNext(orderEventPublisher::orderStatusChanged);
     }
 
-    private Mono<List<TicketReservationDto>> reserveAll(List<CreateOrderItemRequest> items) {
+    private Mono<List<TicketReservationDto>> reserveAll(List<OrderItemDraft> items) {
         List<TicketReservationDto> reserved = new ArrayList<>();
         return Flux.fromIterable(items)
                 .concatMap(item -> validateAndReserve(item)
@@ -151,7 +150,7 @@ public class OrderService {
                 .collectList();
     }
 
-    private Mono<TicketReservationDto> validateAndReserve(CreateOrderItemRequest item) {
+    private Mono<TicketReservationDto> validateAndReserve(OrderItemDraft item) {
         return eventClientService.getById(item.eventId())
                 .flatMap(event -> {
                     if (event.status() != EventStatus.ACTIVE) {
@@ -185,9 +184,9 @@ public class OrderService {
         return Mono.fromCallable(action).subscribeOn(Schedulers.boundedElastic());
     }
 
-    private OrderResponse requireOwnerOrAdmin(OrderResponse response, AuthenticatedUser actor) {
+    private CustomerOrder requireOwnerOrAdmin(CustomerOrder response, AuthenticatedUser actor) {
         if (!actor.isAdmin() && !actor.owns(response.userId())) {
-            throw new AccessDeniedException("Нельзя просматривать чужой заказ");
+            throw new ForbiddenException("Нельзя просматривать чужой заказ");
         }
         return response;
     }

@@ -1,11 +1,18 @@
 package ifmo.poster.order.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.order.dto.BulkCreateOrdersRequest;
-import ifmo.poster.order.dto.CreateOrderRequest;
-import ifmo.poster.order.dto.OrderResponse;
-import ifmo.poster.order.dto.UpdateOrderStatusRequest;
+import ifmo.poster.order.adapter.in.web.BulkCreateOrdersRequest;
+import ifmo.poster.order.adapter.in.web.CreateOrderRequest;
+import ifmo.poster.order.adapter.in.web.OrderResponse;
+import ifmo.poster.order.adapter.in.web.UpdateOrderStatusRequest;
 import ifmo.poster.order.application.OrderService;
+import ifmo.poster.order.domain.CustomerOrder;
+import ifmo.poster.order.domain.OrderDraft;
+import ifmo.poster.order.domain.OrderItemDraft;
+import ifmo.poster.order.domain.OrderLine;
+import ifmo.poster.order.domain.SoldTicket;
+import ifmo.poster.order.adapter.in.web.OrderItemResponse;
+import ifmo.poster.order.adapter.in.web.TicketResponse;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -43,7 +50,8 @@ public class OrderController {
             @Valid @RequestBody CreateOrderRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return orderService.create(request, JwtSupport.authenticatedUser(jwt));
+        return orderService.create(toDraft(request), JwtSupport.authenticatedUser(jwt))
+                .map(OrderController::toResponse);
     }
 
     @PostMapping("/bulk")
@@ -53,7 +61,9 @@ public class OrderController {
             @Valid @RequestBody BulkCreateOrdersRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return orderService.createBulk(request.orders(), JwtSupport.authenticatedUser(jwt));
+        List<OrderDraft> drafts = request.orders().stream().map(OrderController::toDraft).toList();
+        return orderService.createBulk(drafts, JwtSupport.authenticatedUser(jwt))
+                .map(created -> created.stream().map(OrderController::toResponse).toList());
     }
 
     @DeleteMapping("/data")
@@ -69,7 +79,7 @@ public class OrderController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return orderService.getById(id, JwtSupport.authenticatedUser(jwt));
+        return orderService.getById(id, JwtSupport.authenticatedUser(jwt)).map(OrderController::toResponse);
     }
 
     @GetMapping
@@ -82,8 +92,8 @@ public class OrderController {
     ) {
         return orderService.findAll(userId, page, size, JwtSupport.authenticatedUser(jwt))
                 .doOnNext(result -> response.getHeaders()
-                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.getTotalElements())))
-                .map(Page::getContent);
+                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.totalElements())))
+                .map(result -> result.content().stream().map(OrderController::toResponse).toList());
     }
 
     @PutMapping("/{id}/status")
@@ -92,6 +102,46 @@ public class OrderController {
             @Valid @RequestBody UpdateOrderStatusRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return orderService.updateStatus(id, request, JwtSupport.authenticatedUser(jwt));
+        return orderService.updateStatus(id, request.status(), JwtSupport.authenticatedUser(jwt))
+                .map(OrderController::toResponse);
+    }
+
+    private static OrderDraft toDraft(CreateOrderRequest request) {
+        List<OrderItemDraft> items = request.items().stream()
+                .map(item -> new OrderItemDraft(item.eventId(), item.ticketTypeId(), item.quantity()))
+                .toList();
+        return new OrderDraft(request.userId(), items);
+    }
+
+    private static OrderResponse toResponse(CustomerOrder order) {
+        return new OrderResponse(
+                order.id(),
+                order.userId(),
+                order.status(),
+                order.createdAt(),
+                order.items().stream().map(OrderController::toItem).toList()
+        );
+    }
+
+    private static OrderItemResponse toItem(OrderLine item) {
+        return new OrderItemResponse(
+                item.id(),
+                item.eventId(),
+                item.ticketTypeId(),
+                item.quantity(),
+                item.price(),
+                item.reservationId(),
+                item.tickets().stream().map(OrderController::toTicket).toList()
+        );
+    }
+
+    private static TicketResponse toTicket(SoldTicket ticket) {
+        return new TicketResponse(
+                ticket.id(),
+                ticket.orderItemId(),
+                ticket.eventId(),
+                ticket.ticketTypeId(),
+                ticket.status()
+        );
     }
 }

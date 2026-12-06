@@ -1,4 +1,4 @@
-package ifmo.poster.order.dto;
+package ifmo.poster.order.adapter.in.web;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
