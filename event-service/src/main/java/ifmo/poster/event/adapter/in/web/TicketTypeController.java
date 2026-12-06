@@ -1,10 +1,10 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateTicketTypeRequest;
-import ifmo.poster.event.dto.TicketTypeResponse;
-import ifmo.poster.event.dto.UpdateTicketTypeRequest;
-import ifmo.poster.event.application.TicketTypeService;
+import ifmo.poster.event.adapter.in.web.CreateTicketTypeRequest;
+import ifmo.poster.event.adapter.in.web.TicketTypeResponse;
+import ifmo.poster.event.adapter.in.web.UpdateTicketTypeRequest;
+import ifmo.poster.event.application.port.in.TicketTypeUseCase;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,18 +27,18 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class TicketTypeController {
 
-    private final TicketTypeService ticketTypeService;
+    private final TicketTypeUseCase ticketTypes;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<TicketTypeResponse> create(@Valid @RequestBody CreateTicketTypeRequest request) {
-        return ticketTypeService.create(request);
+        return ticketTypes.create(request.typeName(), request.price()).map(TicketTypeMapper::toResponse);
     }
 
     @GetMapping("/{id}")
     public Mono<TicketTypeResponse> getById(@PathVariable Long id) {
-        return ticketTypeService.getById(id);
+        return ticketTypes.getById(id).map(TicketTypeMapper::toResponse);
     }
 
     @GetMapping
@@ -46,7 +46,8 @@ public class TicketTypeController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + Pagination.DEFAULT_PAGE_SIZE) int size
     ) {
-        return ticketTypeService.findAll(page, size);
+        return ticketTypes.findAll(page, size)
+                .map(found -> found.stream().map(TicketTypeMapper::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -55,13 +56,13 @@ public class TicketTypeController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateTicketTypeRequest request
     ) {
-        return ticketTypeService.update(id, request);
+        return ticketTypes.update(id, request.typeName(), request.price()).map(TicketTypeMapper::toResponse);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<Void> delete(@PathVariable Long id) {
-        return ticketTypeService.delete(id);
+        return ticketTypes.delete(id);
     }
 }

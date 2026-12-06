@@ -3,7 +3,7 @@ package ifmo.poster.event.adapter.out.persistence;
 import ifmo.poster.contracts.enums.WaitlistStatus;
 import ifmo.poster.event.application.port.out.WaitlistRecords;
 import ifmo.poster.event.domain.TicketWaitlist;
-import ifmo.poster.event.repository.TicketWaitlistRepository;
+import ifmo.poster.event.adapter.out.persistence.TicketWaitlistRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -17,7 +17,7 @@ public class R2dbcWaitlistRecords implements WaitlistRecords {
 
     @Override
     public Mono<TicketWaitlist> save(TicketWaitlist waitlist) {
-        var row = PersistenceCopies.copy(waitlist, ifmo.poster.event.entity.TicketWaitlist::new);
+        var row = PersistenceCopies.copy(waitlist, ifmo.poster.event.adapter.out.persistence.entity.TicketWaitlist::new);
         return PersistenceCopies.map(waitlists.save(row), TicketWaitlist::new);
     }
 

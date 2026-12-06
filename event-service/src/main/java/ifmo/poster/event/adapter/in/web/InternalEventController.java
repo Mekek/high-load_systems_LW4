@@ -3,8 +3,8 @@ package ifmo.poster.event.adapter.in.web;
 import ifmo.poster.contracts.event.EventBriefDto;
 import ifmo.poster.contracts.event.ReserveTicketsRequest;
 import ifmo.poster.contracts.event.TicketReservationDto;
-import ifmo.poster.event.application.EventService;
-import ifmo.poster.event.application.ReservationService;
+import ifmo.poster.event.application.port.in.EventUseCase;
+import ifmo.poster.event.application.port.in.ReservationUseCase;
 import io.swagger.v3.oas.annotations.Hidden;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,23 +24,23 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class InternalEventController {
 
-    private final EventService eventService;
-    private final ReservationService reservationService;
+    private final EventUseCase events;
+    private final ReservationUseCase reservations;
 
     @GetMapping("/{id}")
     public Mono<EventBriefDto> getById(@PathVariable Long id) {
-        return eventService.getBriefById(id);
+        return events.getBriefById(id).map(EventMapper::toBrief);
     }
 
     @PostMapping("/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<TicketReservationDto> reserve(@RequestBody ReserveTicketsRequest request) {
-        return reservationService.reserve(request);
+        return reservations.reserve(request);
     }
 
     @DeleteMapping("/reservations/{reservationId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Mono<Void> cancelReservation(@PathVariable String reservationId) {
-        return reservationService.cancel(reservationId);
+        return reservations.cancel(reservationId);
     }
 }

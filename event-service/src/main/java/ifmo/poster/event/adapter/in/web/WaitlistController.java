@@ -1,10 +1,10 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateWaitlistRequest;
-import ifmo.poster.event.dto.UpdateWaitlistRequest;
-import ifmo.poster.event.dto.WaitlistResponse;
-import ifmo.poster.event.application.WaitlistService;
+import ifmo.poster.event.adapter.in.web.CreateWaitlistRequest;
+import ifmo.poster.event.adapter.in.web.UpdateWaitlistRequest;
+import ifmo.poster.event.adapter.in.web.WaitlistResponse;
+import ifmo.poster.event.application.port.in.WaitlistUseCase;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
@@ -33,20 +33,20 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class WaitlistController {
 
-    private final WaitlistService waitlistService;
+    private final WaitlistUseCase waitlist;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageParticipantRecord(#request.userId(), authentication)")
     public Mono<WaitlistResponse> create(@Valid @RequestBody CreateWaitlistRequest request) {
-        return waitlistService.create(request);
+        return waitlist.create(WaitlistMapper.toEntity(request)).map(WaitlistMapper::toResponse);
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@accessGuard.canParticipateInEvents(authentication)")
     @PostAuthorize("@accessGuard.canManageParticipantRecord(returnObject.userId(), authentication)")
     public Mono<WaitlistResponse> getById(@PathVariable Long id) {
-        return waitlistService.getById(id);
+        return waitlist.getById(id).map(WaitlistMapper::toResponse);
     }
 
     @GetMapping
@@ -60,10 +60,10 @@ public class WaitlistController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return waitlistService.findAll(eventId, userId, page, size, actor)
+        return waitlist.findAll(eventId, userId, page, size, actor)
                 .doOnNext(tuple -> response.getHeaders()
                         .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(tuple.getT2())))
-                .map(tuple -> tuple.getT1());
+                .map(tuple -> tuple.getT1().stream().map(WaitlistMapper::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -73,7 +73,8 @@ public class WaitlistController {
             @Valid @RequestBody UpdateWaitlistRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return waitlistService.update(id, request, JwtSupport.authenticatedUser(jwt));
+        return waitlist.update(id, request.status(), JwtSupport.authenticatedUser(jwt))
+                .map(WaitlistMapper::toResponse);
     }
 
     @DeleteMapping("/{id}")
@@ -83,6 +84,6 @@ public class WaitlistController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return waitlistService.delete(id, JwtSupport.authenticatedUser(jwt));
+        return waitlist.delete(id, JwtSupport.authenticatedUser(jwt));
     }
 }

@@ -3,79 +3,69 @@ package ifmo.poster.event.application;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateTicketTypeRequest;
-import ifmo.poster.event.dto.TicketTypeResponse;
-import ifmo.poster.event.dto.UpdateTicketTypeRequest;
-import ifmo.poster.event.domain.TicketType;
-import ifmo.poster.event.mapper.TicketTypeMapper;
+import ifmo.poster.event.application.port.in.TicketTypeUseCase;
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
+import ifmo.poster.event.domain.TicketType;
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
-public class TicketTypeService {
+public class TicketTypeService implements TicketTypeUseCase {
 
     private final TicketTypeRecords ticketTypeRepository;
-    private final Validator validator;
 
-    public Mono<TicketTypeResponse> create(CreateTicketTypeRequest request) {
-        return ticketTypeRepository.existsByTypeNameIgnoreCase(request.typeName().trim())
+    @Override
+    public Mono<TicketType> create(String typeName, BigDecimal price) {
+        String normalized = typeName.trim();
+        return ticketTypeRepository.existsByTypeNameIgnoreCase(normalized)
                 .flatMap(exists -> {
                     if (Boolean.TRUE.equals(exists)) {
-                        return Mono.error(new ConflictException(
-                                "Тип билета уже существует: " + request.typeName()
-                        ));
+                        return Mono.error(new ConflictException("Тип билета уже существует: " + typeName));
                     }
-                    
-                    TicketType entity = TicketTypeMapper.toEntity(request);
-                    validateOrThrow(entity);
-                    
-                    return ticketTypeRepository.save(entity)
-                            .flatMap(saved -> Mono.just(TicketTypeMapper.toResponse(saved)));
+                    TicketType ticketType = new TicketType();
+                    ticketType.setTypeName(normalized);
+                    ticketType.setPrice(price);
+                    return ticketTypeRepository.save(ticketType);
                 });
     }
 
-    public Mono<TicketTypeResponse> getById(Long id) {
-        return requireTicketType(id)
-                .flatMap(ticketType -> Mono.just(TicketTypeMapper.toResponse(ticketType)));
+    @Override
+    public Mono<TicketType> getById(Long id) {
+        return requireTicketType(id);
     }
 
-    public Mono<List<TicketTypeResponse>> findAll(int page, int size) {
+    @Override
+    public Mono<List<TicketType>> findAll(int page, int size) {
         long offset = Pagination.offset(page, size);
-        return ticketTypeRepository.findAllPaged(size, offset)
-                .flatMap(ticketType -> Mono.just(TicketTypeMapper.toResponse(ticketType)))
-                .collectList();
+        return ticketTypeRepository.findAllPaged(size, offset).collectList();
     }
 
-    public Mono<TicketTypeResponse> update(Long id, UpdateTicketTypeRequest request) {
+    @Override
+    public Mono<TicketType> update(Long id, String typeName, BigDecimal price) {
+        String normalized = typeName.trim();
         return requireTicketType(id)
-                .flatMap(ticketType -> ticketTypeRepository.findByTypeNameIgnoreCase(request.typeName().trim())
+                .flatMap(ticketType -> ticketTypeRepository.findByTypeNameIgnoreCase(normalized)
                         .flatMap(existing -> {
                             if (!existing.getId().equals(id)) {
                                 return Mono.<TicketType>error(new ConflictException(
-                                        "Тип билета уже существует: " + request.typeName()
+                                        "Тип билета уже существует: " + typeName
                                 ));
                             }
                             return Mono.just(ticketType);
                         })
                         .switchIfEmpty(Mono.just(ticketType)))
                 .flatMap(ticketType -> {
-                    TicketTypeMapper.updateEntity(ticketType, request);
-                    validateOrThrow(ticketType);
-                    
+                    ticketType.setTypeName(normalized);
+                    ticketType.setPrice(price);
                     return ticketTypeRepository.save(ticketType);
-                })
-                .flatMap(saved -> Mono.just(TicketTypeMapper.toResponse(saved)));
+                });
     }
 
+    @Override
     public Mono<Void> delete(Long id) {
         return requireTicketType(id).flatMap(ticketType -> ticketTypeRepository.deleteById(id));
     }
@@ -83,15 +73,5 @@ public class TicketTypeService {
     Mono<TicketType> requireTicketType(Long id) {
         return ticketTypeRepository.findById(id)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Тип билета не найден: id=" + id)));
-    }
-
-    private void validateOrThrow(Object obj) {
-        Set<ConstraintViolation<Object>> violations = validator.validate(obj);
-        if (!violations.isEmpty()) {
-            String message = violations.stream()
-                    .map(v -> v.getPropertyPath() + ": " + v.getMessage())
-                    .collect(Collectors.joining("; "));
-            throw new ConstraintViolationException(message, violations);
-        }
     }
 }

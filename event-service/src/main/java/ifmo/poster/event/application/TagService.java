@@ -3,75 +3,64 @@ package ifmo.poster.event.application;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateTagRequest;
-import ifmo.poster.event.dto.TagResponse;
-import ifmo.poster.event.dto.UpdateTagRequest;
-import ifmo.poster.event.domain.Tag;
-import ifmo.poster.event.mapper.TagMapper;
+import ifmo.poster.event.application.port.in.TagUseCase;
 import ifmo.poster.event.application.port.out.TagRecords;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
+import ifmo.poster.event.domain.Tag;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
-public class TagService {
+public class TagService implements TagUseCase {
 
     private final TagRecords tagRepository;
-    private final Validator validator;
 
-    public Mono<TagResponse> create(CreateTagRequest request) {
-        return tagRepository.existsByNameIgnoreCase(request.name().trim())
+    @Override
+    public Mono<Tag> create(String name) {
+        String normalized = name.trim();
+        return tagRepository.existsByNameIgnoreCase(normalized)
                 .flatMap(exists -> {
                     if (Boolean.TRUE.equals(exists)) {
-                        return Mono.error(new ConflictException("Тег уже существует: " + request.name()));
+                        return Mono.error(new ConflictException("Тег уже существует: " + name));
                     }
-                    
-                    Tag entity = TagMapper.toEntity(request);
-                    validateOrThrow(entity); // Валидация перед сохранением
-                    
-                    return tagRepository.save(entity)
-                            .flatMap(saved -> Mono.just(TagMapper.toResponse(saved)));
+                    Tag tag = new Tag();
+                    tag.setName(normalized);
+                    return tagRepository.save(tag);
                 });
     }
 
-    public Mono<TagResponse> getById(Long id) {
-        return requireTag(id)
-                .flatMap(tag -> Mono.just(TagMapper.toResponse(tag)));
+    @Override
+    public Mono<Tag> getById(Long id) {
+        return requireTag(id);
     }
 
-    public Mono<List<TagResponse>> findAll(int page, int size) {
+    @Override
+    public Mono<List<Tag>> findAll(int page, int size) {
         long offset = Pagination.offset(page, size);
-        return tagRepository.findAllPaged(size, offset)
-                .flatMap(tag -> Mono.just(TagMapper.toResponse(tag)))
-                .collectList();
+        return tagRepository.findAllPaged(size, offset).collectList();
     }
 
-    public Mono<TagResponse> update(Long id, UpdateTagRequest request) {
+    @Override
+    public Mono<Tag> update(Long id, String name) {
+        String normalized = name.trim();
         return requireTag(id)
-                .flatMap(tag -> tagRepository.findByNameIgnoreCase(request.name().trim())
+                .flatMap(tag -> tagRepository.findByNameIgnoreCase(normalized)
                         .flatMap(existing -> {
                             if (!existing.getId().equals(id)) {
-                                return Mono.<Tag>error(new ConflictException("Тег уже существует: " + request.name()));
+                                return Mono.<Tag>error(new ConflictException("Тег уже существует: " + name));
                             }
                             return Mono.just(tag);
                         })
                         .switchIfEmpty(Mono.just(tag)))
                 .flatMap(tag -> {
-                    TagMapper.updateEntity(tag, request);
-                    validateOrThrow(tag); 
-                    
+                    tag.setName(normalized);
                     return tagRepository.save(tag);
-                })
-                .flatMap(saved -> Mono.just(TagMapper.toResponse(saved)));
+                });
     }
 
+    @Override
     public Mono<Void> delete(Long id) {
         return requireTag(id).flatMap(tag -> tagRepository.deleteById(id));
     }
@@ -87,19 +76,7 @@ public class TagService {
                 .switchIfEmpty(Mono.defer(() -> {
                     Tag tag = new Tag();
                     tag.setName(normalized);
-                    validateOrThrow(tag); 
-                    
                     return tagRepository.save(tag);
                 }));
-    }
-
-    private void validateOrThrow(Object obj) {
-        Set<ConstraintViolation<Object>> violations = validator.validate(obj);
-        if (!violations.isEmpty()) {
-            String message = violations.stream()
-                    .map(v -> v.getPropertyPath() + ": " + v.getMessage())
-                    .collect(Collectors.joining("; "));
-            throw new ConstraintViolationException(message, violations);
-        }
     }
 }

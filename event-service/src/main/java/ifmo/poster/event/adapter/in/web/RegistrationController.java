@@ -1,10 +1,10 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateRegistrationRequest;
-import ifmo.poster.event.dto.RegistrationResponse;
-import ifmo.poster.event.dto.UpdateRegistrationRequest;
-import ifmo.poster.event.application.RegistrationService;
+import ifmo.poster.event.adapter.in.web.CreateRegistrationRequest;
+import ifmo.poster.event.adapter.in.web.RegistrationResponse;
+import ifmo.poster.event.adapter.in.web.UpdateRegistrationRequest;
+import ifmo.poster.event.application.port.in.RegistrationUseCase;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
@@ -33,20 +33,20 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class RegistrationController {
 
-    private final RegistrationService registrationService;
+    private final RegistrationUseCase registrations;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageParticipantRecord(#request.userId(), authentication)")
     public Mono<RegistrationResponse> create(@Valid @RequestBody CreateRegistrationRequest request) {
-        return registrationService.create(request);
+        return registrations.create(RegistrationMapper.toEntity(request)).map(RegistrationMapper::toResponse);
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@accessGuard.canParticipateInEvents(authentication)")
     @PostAuthorize("@accessGuard.canManageParticipantRecord(returnObject.userId(), authentication)")
     public Mono<RegistrationResponse> getById(@PathVariable Long id) {
-        return registrationService.getById(id);
+        return registrations.getById(id).map(RegistrationMapper::toResponse);
     }
 
     @GetMapping
@@ -60,10 +60,10 @@ public class RegistrationController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return registrationService.findAll(eventId, userId, page, size, actor)
+        return registrations.findAll(eventId, userId, page, size, actor)
                 .doOnNext(tuple -> response.getHeaders()
                         .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(tuple.getT2())))
-                .map(tuple -> tuple.getT1());
+                .map(tuple -> tuple.getT1().stream().map(RegistrationMapper::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -73,7 +73,8 @@ public class RegistrationController {
             @Valid @RequestBody UpdateRegistrationRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return registrationService.update(id, request, JwtSupport.authenticatedUser(jwt));
+        return registrations.update(id, request.status(), JwtSupport.authenticatedUser(jwt))
+                .map(RegistrationMapper::toResponse);
     }
 
     @DeleteMapping("/{id}")
@@ -83,6 +84,6 @@ public class RegistrationController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return registrationService.delete(id, JwtSupport.authenticatedUser(jwt));
+        return registrations.delete(id, JwtSupport.authenticatedUser(jwt));
     }
 }

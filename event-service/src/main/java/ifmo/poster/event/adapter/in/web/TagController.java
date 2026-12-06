@@ -1,10 +1,10 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.CreateTagRequest;
-import ifmo.poster.event.dto.TagResponse;
-import ifmo.poster.event.dto.UpdateTagRequest;
-import ifmo.poster.event.application.TagService;
+import ifmo.poster.event.adapter.in.web.CreateTagRequest;
+import ifmo.poster.event.adapter.in.web.TagResponse;
+import ifmo.poster.event.adapter.in.web.UpdateTagRequest;
+import ifmo.poster.event.application.port.in.TagUseCase;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -27,18 +27,18 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class TagController {
 
-    private final TagService tagService;
+    private final TagUseCase tags;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<TagResponse> create(@Valid @RequestBody CreateTagRequest request) {
-        return tagService.create(request);
+        return tags.create(request.name()).map(TagMapper::toResponse);
     }
 
     @GetMapping("/{id}")
     public Mono<TagResponse> getById(@PathVariable Long id) {
-        return tagService.getById(id);
+        return tags.getById(id).map(TagMapper::toResponse);
     }
 
     @GetMapping
@@ -46,7 +46,7 @@ public class TagController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + Pagination.DEFAULT_PAGE_SIZE) int size
     ) {
-        return tagService.findAll(page, size);
+        return tags.findAll(page, size).map(found -> found.stream().map(TagMapper::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -55,13 +55,13 @@ public class TagController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateTagRequest request
     ) {
-        return tagService.update(id, request);
+        return tags.update(id, request.name()).map(TagMapper::toResponse);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<Void> delete(@PathVariable Long id) {
-        return tagService.delete(id);
+        return tags.delete(id);
     }
 }

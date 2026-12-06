@@ -2,7 +2,7 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
 import ifmo.poster.event.domain.TicketType;
-import ifmo.poster.event.repository.TicketTypeRepository;
+import ifmo.poster.event.adapter.out.persistence.TicketTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,7 +16,7 @@ public class R2dbcTicketTypeRecords implements TicketTypeRecords {
 
     @Override
     public Mono<TicketType> save(TicketType ticketType) {
-        var row = PersistenceCopies.copy(ticketType, ifmo.poster.event.entity.TicketType::new);
+        var row = PersistenceCopies.copy(ticketType, ifmo.poster.event.adapter.out.persistence.entity.TicketType::new);
         return PersistenceCopies.map(ticketTypes.save(row), TicketType::new);
     }
 

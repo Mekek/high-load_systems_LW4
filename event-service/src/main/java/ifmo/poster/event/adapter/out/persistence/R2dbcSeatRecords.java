@@ -2,7 +2,7 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.domain.Seat;
-import ifmo.poster.event.repository.SeatRepository;
+import ifmo.poster.event.adapter.out.persistence.SeatRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,7 +16,7 @@ public class R2dbcSeatRecords implements SeatRecords {
 
     @Override
     public Mono<Seat> save(Seat seat) {
-        var row = PersistenceCopies.copy(seat, ifmo.poster.event.entity.Seat::new);
+        var row = PersistenceCopies.copy(seat, ifmo.poster.event.adapter.out.persistence.entity.Seat::new);
         return PersistenceCopies.map(seats.save(row), Seat::new);
     }
 

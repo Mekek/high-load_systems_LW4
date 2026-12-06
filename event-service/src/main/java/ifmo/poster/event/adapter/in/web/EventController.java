@@ -2,12 +2,14 @@ package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.BulkCreateEventsRequest;
-import ifmo.poster.event.dto.CreateEventRequest;
-import ifmo.poster.event.dto.EventResponse;
-import ifmo.poster.event.dto.ModerateEventRequest;
-import ifmo.poster.event.dto.UpdateEventRequest;
-import ifmo.poster.event.application.EventService;
+import ifmo.poster.event.adapter.in.web.BulkCreateEventsRequest;
+import ifmo.poster.event.adapter.in.web.CreateEventRequest;
+import ifmo.poster.event.adapter.in.web.EventResponse;
+import ifmo.poster.event.adapter.in.web.ModerateEventRequest;
+import ifmo.poster.event.adapter.in.web.UpdateEventRequest;
+import ifmo.poster.event.application.NewEvent;
+import ifmo.poster.event.application.port.in.EventUseCase;
+import ifmo.poster.event.domain.Event;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -34,27 +36,28 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class EventController {
 
-    private final EventService eventService;
+    private final EventUseCase events;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<EventResponse> create(@Valid @RequestBody CreateEventRequest request) {
-        return eventService.create(request);
+        return events.create(EventMapper.toNewEvent(request)).map(EventMapper::toResponse);
     }
 
     @PostMapping("/bulk")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<List<EventResponse>> createBulk(@Valid @RequestBody BulkCreateEventsRequest request) {
-        return eventService.createBulk(request.events());
+        List<NewEvent> commands = request.events().stream().map(EventMapper::toNewEvent).toList();
+        return events.createBulk(commands).map(created -> created.stream().map(EventMapper::toResponse).toList());
     }
 
     @DeleteMapping("/data")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<Void> clearAllData() {
-        return eventService.clearAllData();
+        return events.clearAllData();
     }
 
     @GetMapping("/{id}")
@@ -63,7 +66,7 @@ public class EventController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return eventService.getById(id, JwtSupport.authenticatedUser(jwt));
+        return events.getById(id, JwtSupport.authenticatedUser(jwt)).map(EventMapper::toResponse);
     }
 
     /**
@@ -77,7 +80,8 @@ public class EventController {
             @RequestParam(required = false) EventStatus status,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return eventService.findNextBatch(afterId, limit, status, JwtSupport.authenticatedUser(jwt));
+        return events.findNextBatch(afterId, limit, status, JwtSupport.authenticatedUser(jwt))
+                .map(found -> found.stream().map(EventMapper::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -86,7 +90,9 @@ public class EventController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateEventRequest request
     ) {
-        return eventService.update(id, request);
+        Event draft = new Event();
+        EventMapper.updateEntity(draft, request);
+        return events.update(id, draft, request.tagNames()).map(EventMapper::toResponse);
     }
 
     @PutMapping("/{id}/moderation")
@@ -95,13 +101,13 @@ public class EventController {
             @PathVariable Long id,
             @Valid @RequestBody ModerateEventRequest request
     ) {
-        return eventService.moderate(id, request);
+        return events.moderate(id, request.status(), request.blockReason()).map(EventMapper::toResponse);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("@accessGuard.canManageCatalog(authentication)")
     public Mono<Void> delete(@PathVariable Long id) {
-        return eventService.delete(id);
+        return events.delete(id);
     }
 }

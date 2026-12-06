@@ -1,8 +1,8 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.SeatResponse;
-import ifmo.poster.event.application.SeatService;
+import ifmo.poster.event.adapter.in.web.SeatResponse;
+import ifmo.poster.event.application.port.in.SeatUseCase;
 import ifmo.poster.security.JwtSupport;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class SeatController {
 
-    private final SeatService seatService;
+    private final SeatUseCase seats;
 
     @GetMapping
     public Mono<List<SeatResponse>> findByEvent(
@@ -37,9 +37,9 @@ public class SeatController {
             ServerHttpResponse response,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return seatService.findByEvent(eventId, ticketTypeId, availableOnly, page, size, JwtSupport.authenticatedUser(jwt))
+        return seats.findByEvent(eventId, ticketTypeId, availableOnly, page, size, JwtSupport.authenticatedUser(jwt))
                 .doOnNext(tuple -> response.getHeaders()
                         .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(tuple.getT2())))
-                .map(tuple -> tuple.getT1());
+                .map(tuple -> tuple.getT1().stream().map(SeatMapper::toResponse).toList());
     }
 }

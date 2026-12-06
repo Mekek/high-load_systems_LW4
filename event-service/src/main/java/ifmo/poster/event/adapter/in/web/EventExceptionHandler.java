@@ -1,6 +1,7 @@
 package ifmo.poster.event.adapter.in.web;
 
 import ifmo.poster.contracts.exception.ConflictException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -14,9 +15,9 @@ import org.springframework.security.access.AccessDeniedException;
 @RestControllerAdvice
 public class EventExceptionHandler {
 
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler({AccessDeniedException.class, ForbiddenException.class})
     @ResponseStatus(HttpStatus.FORBIDDEN)
-    public ProblemDetail handleAccessDenied(AccessDeniedException exception) {
+    public ProblemDetail handleAccessDenied(RuntimeException exception) {
         return problem(HttpStatus.FORBIDDEN, "Доступ запрещён", exception.getMessage());
     }
 

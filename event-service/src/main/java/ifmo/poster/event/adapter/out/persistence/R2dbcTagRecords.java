@@ -2,7 +2,7 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.TagRecords;
 import ifmo.poster.event.domain.Tag;
-import ifmo.poster.event.repository.TagRepository;
+import ifmo.poster.event.adapter.out.persistence.TagRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,7 +16,7 @@ public class R2dbcTagRecords implements TagRecords {
 
     @Override
     public Mono<Tag> save(Tag tag) {
-        var row = PersistenceCopies.copy(tag, ifmo.poster.event.entity.Tag::new);
+        var row = PersistenceCopies.copy(tag, ifmo.poster.event.adapter.out.persistence.entity.Tag::new);
         return PersistenceCopies.map(tags.save(row), Tag::new);
     }
 

@@ -1,37 +1,25 @@
 package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.enums.EventStatus;
-import ifmo.poster.contracts.event.EventBriefDto;
-import ifmo.poster.event.dto.CreateEventRequest;
-import ifmo.poster.event.dto.EventResponse;
-import ifmo.poster.event.dto.TagResponse;
-import ifmo.poster.event.dto.UpdateEventRequest;
-import ifmo.poster.event.dto.ModerateEventRequest;
 import ifmo.poster.contracts.exception.ConflictException;
-import ifmo.poster.event.domain.Event;
-import ifmo.poster.event.domain.EventTag;
-import ifmo.poster.event.domain.Seat;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
-import ifmo.poster.event.mapper.EventMapper;
-import ifmo.poster.event.mapper.TagMapper;
+import ifmo.poster.contracts.support.Pagination;
+import ifmo.poster.event.application.port.in.EventUseCase;
+import ifmo.poster.event.application.port.out.CatalogMaintenance;
 import ifmo.poster.event.application.port.out.EventRecords;
 import ifmo.poster.event.application.port.out.EventTagRecords;
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.application.port.out.TagRecords;
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
-import ifmo.poster.contracts.support.Pagination;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import ifmo.poster.event.application.port.out.CatalogMaintenance;
 import ifmo.poster.event.config.EventProperties;
+import ifmo.poster.event.domain.Event;
+import ifmo.poster.event.domain.EventTag;
+import ifmo.poster.event.domain.Seat;
+import ifmo.poster.event.domain.Tag;
 import ifmo.poster.security.AuthenticatedUser;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
@@ -39,7 +27,7 @@ import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
-public class EventService {
+public class EventService implements EventUseCase {
 
     private final EventRecords eventRepository;
     private final EventTagRecords eventTagRepository;
@@ -49,39 +37,41 @@ public class EventService {
     private final TagService tagService;
     private final TransactionalOperator transactionalOperator;
     private final CatalogMaintenance catalogMaintenance;
-    private final Validator validator;
     private final EventProperties eventProperties;
 
-    public Mono<EventResponse> create(CreateEventRequest request) {
-        Event event = EventMapper.toEntity(request);
-        validateOrThrow(event);
-        Mono<EventResponse> pipeline = eventRepository.save(event)
-                .flatMap(saved -> replaceTags(saved.getId(), request.tagNames()).thenReturn(saved))
+    @Override
+    public Mono<EventDetails> create(NewEvent command) {
+        Mono<EventDetails> pipeline = eventRepository.save(command.event())
+                .flatMap(saved -> replaceTags(saved.getId(), command.tagNames()).thenReturn(saved))
                 .flatMap(saved -> createDefaultSeats(saved.getId()).thenReturn(saved))
-                .flatMap(this::toResponse);
+                .flatMap(this::toDetails);
         return transactionalOperator.transactional(pipeline);
     }
 
-    public Mono<List<EventResponse>> createBulk(List<CreateEventRequest> requests) {
-        return Flux.fromIterable(requests)
+    @Override
+    public Mono<List<EventDetails>> createBulk(List<NewEvent> events) {
+        return Flux.fromIterable(events)
                 .concatMap(this::create)
                 .collectList();
     }
 
+    @Override
     public Mono<Void> clearAllData() {
         return catalogMaintenance.clearAll();
     }
 
-    public Mono<EventResponse> getById(Long id, AuthenticatedUser actor) {
-        return requireVisibleEvent(id, actor).flatMap(this::toResponse);
+    @Override
+    public Mono<EventDetails> getById(Long id, AuthenticatedUser actor) {
+        return requireVisibleEvent(id, actor).flatMap(this::toDetails);
     }
 
-    public Mono<EventBriefDto> getBriefById(Long id) {
-        return requireEvent(id)
-                .flatMap(event -> Mono.just(EventMapper.toBrief(event)));
+    @Override
+    public Mono<Event> getBriefById(Long id) {
+        return requireEvent(id);
     }
 
-    public Mono<List<EventResponse>> findNextBatch(
+    @Override
+    public Mono<List<EventDetails>> findNextBatch(
             Long afterId,
             int limit,
             EventStatus status,
@@ -89,49 +79,53 @@ public class EventService {
     ) {
         Pagination.validateLimit(limit);
         if (!actor.canViewAllEvents() && status != null && status != EventStatus.ACTIVE) {
-            return Mono.error(new AccessDeniedException("Недостаточно прав для просмотра неактивных событий"));
+            return Mono.error(new ForbiddenException("Недостаточно прав для просмотра неактивных событий"));
         }
         EventStatus effectiveStatus = actor.canViewAllEvents() ? status : EventStatus.ACTIVE;
         long cursor = afterId == null ? 0L : afterId;
         String statusFilter = effectiveStatus == null ? null : effectiveStatus.name();
         return eventRepository.findNextBatchOfEvents(statusFilter, cursor, limit)
-                .concatMap(this::toResponse)
+                .concatMap(this::toDetails)
                 .collectList();
     }
 
-    public Mono<EventResponse> update(Long id, UpdateEventRequest request) {
-        Mono<EventResponse> pipeline = requireEvent(id)
+    @Override
+    public Mono<EventDetails> update(Long id, Event draft, List<String> tagNames) {
+        Mono<EventDetails> pipeline = requireEvent(id)
                 .flatMap(event -> {
-                    EventMapper.updateEntity(event, request);
-                    validateOrThrow(event);
+                    event.setEventName(draft.getEventName());
+                    event.setDescription(draft.getDescription());
+                    event.setLocation(draft.getLocation());
+                    event.setDateTime(draft.getDateTime());
+                    event.setStatus(draft.getStatus());
+                    event.setBlockReason(draft.getBlockReason());
                     return eventRepository.save(event);
                 })
-                .flatMap(saved -> replaceTags(saved.getId(), request.tagNames()).thenReturn(saved))
-                .flatMap(this::toResponse);
+                .flatMap(saved -> replaceTags(saved.getId(), tagNames).thenReturn(saved))
+                .flatMap(this::toDetails);
         return transactionalOperator.transactional(pipeline);
     }
 
-    public Mono<EventResponse> moderate(Long id, ModerateEventRequest request) {
-        if (request.status() != EventStatus.ACTIVE && request.status() != EventStatus.BLOCKED) {
+    @Override
+    public Mono<EventDetails> moderate(Long id, EventStatus status, String blockReason) {
+        if (status != EventStatus.ACTIVE && status != EventStatus.BLOCKED) {
             return Mono.error(new ConflictException(
                     "Цензор может установить только ACTIVE или BLOCKED"
             ));
         }
-        if (request.status() == EventStatus.BLOCKED
-                && (request.blockReason() == null || request.blockReason().isBlank())) {
+        if (status == EventStatus.BLOCKED && (blockReason == null || blockReason.isBlank())) {
             return Mono.error(new IllegalArgumentException("Для блокировки требуется причина"));
         }
         return transactionalOperator.transactional(requireEvent(id)
                 .flatMap(event -> {
-                    event.setStatus(request.status());
-                    event.setBlockReason(request.status() == EventStatus.BLOCKED
-                            ? request.blockReason().trim()
-                            : null);
+                    event.setStatus(status);
+                    event.setBlockReason(status == EventStatus.BLOCKED ? blockReason.trim() : null);
                     return eventRepository.save(event);
                 })
-                .flatMap(this::toResponse));
+                .flatMap(this::toDetails));
     }
 
+    @Override
     public Mono<Void> delete(Long id) {
         Mono<Void> pipeline = requireEvent(id)
                 .flatMap(event -> eventTagRepository.deleteByEventId(event.getId()).thenReturn(event))
@@ -142,7 +136,7 @@ public class EventService {
     Mono<Event> requireVisibleEvent(Long id, AuthenticatedUser actor) {
         return requireEvent(id).flatMap(event -> {
             if (!actor.canViewAllEvents() && event.getStatus() != EventStatus.ACTIVE) {
-                return Mono.error(new AccessDeniedException("Недостаточно прав для просмотра события"));
+                return Mono.error(new ForbiddenException("Недостаточно прав для просмотра события"));
             }
             return Mono.just(event);
         });
@@ -176,27 +170,15 @@ public class EventService {
                             seat.setNumber(number);
                             seat.setRow("A");
                             seat.setSectorName(ticketType.getTypeName());
-                            validateOrThrow(seat);
                             return seatRepository.save(seat);
                         }))
                 .then();
     }
 
-    private Mono<EventResponse> toResponse(Event event) {
+    private Mono<EventDetails> toDetails(Event event) {
         return eventTagRepository.findTagIdsByEventId(event.getId())
                 .concatMap(tagRepository::findById)
-                .flatMap(tag -> Mono.just(TagMapper.toResponse(tag)))
                 .collectList()
-                .flatMap(tags -> Mono.just(EventMapper.toResponse(event, tags)));
-    }
-
-    private void validateOrThrow(Object obj){
-        Set<ConstraintViolation<Object>> violations = validator.validate(obj);
-        if(!violations.isEmpty()){
-            String message = violations.stream()
-                        .map(v -> v.getPropertyPath() + ": " + v.getMessage())
-                        .collect(Collectors.joining("; "));
-            throw new ConstraintViolationException(message, violations);
-        }
+                .map(tags -> new EventDetails(event, tags));
     }
 }

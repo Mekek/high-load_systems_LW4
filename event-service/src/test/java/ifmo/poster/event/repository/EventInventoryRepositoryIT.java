@@ -3,9 +3,12 @@ package ifmo.poster.event.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ifmo.poster.contracts.enums.EventStatus;
-import ifmo.poster.event.entity.Event;
-import ifmo.poster.event.entity.Seat;
-import ifmo.poster.event.entity.TicketType;
+import ifmo.poster.event.adapter.out.persistence.EventRepository;
+import ifmo.poster.event.adapter.out.persistence.SeatRepository;
+import ifmo.poster.event.adapter.out.persistence.TicketTypeRepository;
+import ifmo.poster.event.adapter.out.persistence.entity.Event;
+import ifmo.poster.event.adapter.out.persistence.entity.Seat;
+import ifmo.poster.event.adapter.out.persistence.entity.TicketType;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

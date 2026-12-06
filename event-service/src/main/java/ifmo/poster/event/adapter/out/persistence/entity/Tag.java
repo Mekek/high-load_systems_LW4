@@ -1,0 +1,23 @@
+package ifmo.poster.event.adapter.out.persistence.entity;
+
+import lombok.Getter;
+import lombok.Setter;
+import jakarta.validation.constraints.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+
+@Table("tags")
+@Getter
+@Setter
+public class Tag {
+
+    @Id
+    private Long id;
+
+    @Column("name")
+    @Size(max = 100)
+    @NotNull 
+    private String name;
+}

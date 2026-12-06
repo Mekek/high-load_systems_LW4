@@ -2,7 +2,7 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.RegistrationRecords;
 import ifmo.poster.event.domain.EventRegistration;
-import ifmo.poster.event.repository.EventRegistrationRepository;
+import ifmo.poster.event.adapter.out.persistence.EventRegistrationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,7 +16,7 @@ public class R2dbcRegistrationRecords implements RegistrationRecords {
 
     @Override
     public Mono<EventRegistration> save(EventRegistration registration) {
-        var row = PersistenceCopies.copy(registration, ifmo.poster.event.entity.EventRegistration::new);
+        var row = PersistenceCopies.copy(registration, ifmo.poster.event.adapter.out.persistence.entity.EventRegistration::new);
         return PersistenceCopies.map(registrations.save(row), EventRegistration::new);
     }
 

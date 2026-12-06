@@ -1,6 +1,6 @@
 package ifmo.poster.event.config;
 
-import ifmo.poster.event.converter.*;
+import ifmo.poster.event.adapter.out.persistence.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;

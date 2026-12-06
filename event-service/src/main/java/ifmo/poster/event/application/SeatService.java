@@ -1,9 +1,9 @@
 package ifmo.poster.event.application;
 
 import ifmo.poster.contracts.support.Pagination;
-import ifmo.poster.event.dto.SeatResponse;
-import ifmo.poster.event.mapper.SeatMapper;
+import ifmo.poster.event.application.port.in.SeatUseCase;
 import ifmo.poster.event.application.port.out.SeatRecords;
+import ifmo.poster.event.domain.Seat;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,12 +13,13 @@ import reactor.util.function.Tuple2;
 
 @Service
 @RequiredArgsConstructor
-public class SeatService {
+public class SeatService implements SeatUseCase {
 
     private final SeatRecords seatRepository;
     private final EventService eventService;
 
-    public Mono<Tuple2<List<SeatResponse>, Long>> findByEvent(
+    @Override
+    public Mono<Tuple2<List<Seat>, Long>> findByEvent(
             Long eventId,
             Long ticketTypeId,
             boolean availableOnly,
@@ -28,12 +29,10 @@ public class SeatService {
     ) {
         Pagination.validate(page, size);
         long offset = Pagination.offset(page, size);
-
         return eventService.requireVisibleEvent(eventId, actor).then(Mono.defer(() -> {
-            Mono<List<SeatResponse>> items = (availableOnly
+            Mono<List<Seat>> items = (availableOnly
                     ? seatRepository.findAvailablePaged(eventId, ticketTypeId, size, offset)
                     : seatRepository.findPaged(eventId, ticketTypeId, size, offset))
-                    .map(SeatMapper::toResponse)
                     .collectList();
             Mono<Long> total = availableOnly
                     ? seatRepository.countAvailable(eventId, ticketTypeId)
