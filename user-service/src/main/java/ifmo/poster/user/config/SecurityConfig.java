@@ -8,7 +8,7 @@ import com.nimbusds.jose.proc.SecurityContext;
 import ifmo.poster.security.AccessGuard;
 import ifmo.poster.security.JwtSupport;
 import ifmo.poster.security.SecurityErrorHandlers;
-import ifmo.poster.user.security.LocalUserStatusLookup;
+import ifmo.poster.user.adapter.out.security.LocalUserStatusLookup;
 import java.security.interfaces.RSAPublicKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

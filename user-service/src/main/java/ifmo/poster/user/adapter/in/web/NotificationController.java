@@ -3,10 +3,11 @@ package ifmo.poster.user.adapter.in.web;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
-import ifmo.poster.user.dto.CreateNotificationRequest;
-import ifmo.poster.user.dto.NotificationResponse;
-import ifmo.poster.user.dto.UpdateNotificationRequest;
+import ifmo.poster.user.adapter.in.web.CreateNotificationRequest;
+import ifmo.poster.user.adapter.in.web.NotificationResponse;
+import ifmo.poster.user.adapter.in.web.UpdateNotificationRequest;
 import ifmo.poster.user.application.NotificationService;
+import ifmo.poster.user.domain.UserNotification;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -40,13 +41,14 @@ public class NotificationController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<NotificationResponse> create(@Valid @RequestBody CreateNotificationRequest request) {
-        return notificationService.create(request);
+        return notificationService.create(request.userId(), request.title(), request.message())
+                .map(NotificationController::toResponse);
     }
 
     @GetMapping("/{id}")
     @PostAuthorize("@accessGuard.isAdminOrOwns(returnObject.userId(), authentication)")
     public Mono<NotificationResponse> getById(@PathVariable Long id) {
-        return notificationService.getById(id);
+        return notificationService.getById(id).map(NotificationController::toResponse);
     }
 
     @GetMapping
@@ -60,8 +62,8 @@ public class NotificationController {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
         return notificationService.findAll(userId, page, size, actor)
                 .doOnNext(result -> response.getHeaders()
-                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.getTotalElements())))
-                .map(Page::getContent);
+                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.totalElements())))
+                .map(result -> result.content().stream().map(NotificationController::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -70,7 +72,9 @@ public class NotificationController {
             @Valid @RequestBody UpdateNotificationRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return notificationService.update(id, request, JwtSupport.authenticatedUser(jwt));
+        return notificationService.update(
+                id, request.title(), request.message(), request.read(), JwtSupport.authenticatedUser(jwt)
+        ).map(NotificationController::toResponse);
     }
 
     @DeleteMapping("/{id}")
@@ -78,5 +82,16 @@ public class NotificationController {
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<Void> delete(@PathVariable Long id) {
         return notificationService.delete(id);
+    }
+
+    private static NotificationResponse toResponse(UserNotification notification) {
+        return new NotificationResponse(
+                notification.id(),
+                notification.userId(),
+                notification.title(),
+                notification.message(),
+                notification.read(),
+                notification.createdAt()
+        );
     }
 }

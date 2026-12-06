@@ -1,6 +1,6 @@
-package ifmo.poster.user.repository;
+package ifmo.poster.user.adapter.out.persistence;
 
-import ifmo.poster.user.entity.RevokedRefreshToken;
+import ifmo.poster.user.adapter.out.persistence.RevokedRefreshToken;
 import java.time.Instant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

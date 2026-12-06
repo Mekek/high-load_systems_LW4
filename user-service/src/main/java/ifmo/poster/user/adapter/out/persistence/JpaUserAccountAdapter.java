@@ -1,15 +1,15 @@
 package ifmo.poster.user.adapter.out.persistence;
 
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.entity.User;
-import ifmo.poster.user.repository.UserRepository;
+import ifmo.poster.user.adapter.out.persistence.User;
+import ifmo.poster.user.adapter.out.persistence.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,8 +58,9 @@ public class JpaUserAccountAdapter implements UserAccountRepository {
     }
 
     @Override
-    public Page<UserAccount> findAll(Pageable pageable) {
-        return userRepository.findAll(pageable).map(this::toDomain);
+    public PageResult<UserAccount> findAll(int page, int size) {
+        var found = userRepository.findAll(PageRequest.of(page, size));
+        return new PageResult<>(found.getContent().stream().map(this::toDomain).toList(), found.getTotalElements());
     }
 
     @Override

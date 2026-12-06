@@ -1,9 +1,8 @@
 package ifmo.poster.user.application.port.out;
 
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.user.domain.UserAccount;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 public interface UserAccountRepository {
 
@@ -17,7 +16,7 @@ public interface UserAccountRepository {
 
     void deleteById(Long id);
 
-    Page<UserAccount> findAll(Pageable pageable);
+    PageResult<UserAccount> findAll(int page, int size);
 
     void clearDemoData();
 }

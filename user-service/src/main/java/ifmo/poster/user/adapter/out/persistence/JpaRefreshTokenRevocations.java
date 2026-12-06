@@ -1,8 +1,8 @@
 package ifmo.poster.user.adapter.out.persistence;
 
 import ifmo.poster.user.application.port.out.RefreshTokenRevocations;
-import ifmo.poster.user.entity.RevokedRefreshToken;
-import ifmo.poster.user.repository.RevokedRefreshTokenRepository;
+import ifmo.poster.user.adapter.out.persistence.RevokedRefreshToken;
+import ifmo.poster.user.adapter.out.persistence.RevokedRefreshTokenRepository;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;

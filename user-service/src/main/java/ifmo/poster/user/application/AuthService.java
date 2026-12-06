@@ -5,10 +5,7 @@ import ifmo.poster.security.JwtSupport;
 import ifmo.poster.user.application.port.out.AccountAuthentication;
 import ifmo.poster.user.application.port.out.RefreshTokenRevocations;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.dto.LoginRequest;
-import ifmo.poster.user.dto.RefreshTokenRequest;
-import ifmo.poster.user.dto.TokenResponse;
-import ifmo.poster.user.exception.AuthenticationFailedException;
+import ifmo.poster.user.application.AuthenticationFailedException;
 import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -46,20 +43,20 @@ public class AuthService {
         this.transactionTemplate = transactionTemplate;
     }
 
-    public Mono<TokenResponse> login(LoginRequest request) {
+    public Mono<IssuedTokens> login(String userName, String password) {
         return Mono.fromCallable(() -> jwtTokenService.issue(
-                        accountAuthentication.authenticate(request.userName(), request.password())))
+                        accountAuthentication.authenticate(userName, password)))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Mono<TokenResponse> refresh(RefreshTokenRequest request) {
-        return decodeRefreshJwt(request.refreshToken())
+    public Mono<IssuedTokens> refresh(String refreshToken) {
+        return decodeRefreshJwt(refreshToken)
                 .flatMap(token -> Mono.fromCallable(() -> issueRefreshedTokens(token))
                         .subscribeOn(Schedulers.boundedElastic()));
     }
 
-    public Mono<Void> logout(RefreshTokenRequest request) {
-        return decodeRefreshJwt(request.refreshToken())
+    public Mono<Void> logout(String refreshToken) {
+        return decodeRefreshJwt(refreshToken)
                 .flatMap(token -> Mono.<Void>fromRunnable(() -> revokeRefreshToken(token))
                         .subscribeOn(Schedulers.boundedElastic()));
     }
@@ -91,7 +88,7 @@ public class AuthService {
                 });
     }
 
-    private TokenResponse issueRefreshedTokens(DecodedRefreshToken token) {
+    private IssuedTokens issueRefreshedTokens(DecodedRefreshToken token) {
         return transactionTemplate.execute(status -> {
             if (revocations.exists(token.jti())) {
                 throw new AuthenticationFailedException(REVOKED_REFRESH_MESSAGE);

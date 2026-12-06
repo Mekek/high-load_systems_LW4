@@ -1,6 +1,6 @@
-package ifmo.poster.user.repository;
+package ifmo.poster.user.adapter.out.persistence;
 
-import ifmo.poster.user.entity.User;
+import ifmo.poster.user.adapter.out.persistence.User;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 

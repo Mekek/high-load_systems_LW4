@@ -1,4 +1,4 @@
-package ifmo.poster.user.entity;
+package ifmo.poster.user.adapter.out.persistence;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import ifmo.poster.contracts.enums.Role;

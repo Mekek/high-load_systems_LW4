@@ -1,4 +1,4 @@
-package ifmo.poster.user.entity;
+package ifmo.poster.user.adapter.out.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

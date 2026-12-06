@@ -2,13 +2,15 @@ package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
-import ifmo.poster.user.dto.BulkCreateUsersRequest;
-import ifmo.poster.user.dto.ChangePasswordRequest;
-import ifmo.poster.user.dto.CreateUserRequest;
-import ifmo.poster.user.dto.UpdateUserRequest;
-import ifmo.poster.user.dto.UpdateUserStatusRequest;
-import ifmo.poster.user.dto.UserResponse;
+import ifmo.poster.user.adapter.in.web.BulkCreateUsersRequest;
+import ifmo.poster.user.adapter.in.web.ChangePasswordRequest;
+import ifmo.poster.user.adapter.in.web.CreateUserRequest;
+import ifmo.poster.user.adapter.in.web.UpdateUserRequest;
+import ifmo.poster.user.adapter.in.web.UpdateUserStatusRequest;
+import ifmo.poster.user.adapter.in.web.UserResponse;
+import ifmo.poster.user.application.NewAccount;
 import ifmo.poster.user.application.UserService;
+import ifmo.poster.user.domain.UserAccount;
 import ifmo.poster.security.JwtSupport;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -42,14 +44,20 @@ public class UserController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<UserResponse> create(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+        return userService.create(new NewAccount(
+                request.userName(), request.email(), request.password(), request.role()
+        )).map(UserController::toResponse);
     }
 
     @PostMapping("/bulk")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<List<UserResponse>> createBulk(@Valid @RequestBody BulkCreateUsersRequest request) {
-        return userService.createBulk(request.users());
+        List<NewAccount> accounts = request.users().stream()
+                .map(user -> new NewAccount(user.userName(), user.email(), user.password(), user.role()))
+                .toList();
+        return userService.createBulk(accounts)
+                .map(created -> created.stream().map(UserController::toResponse).toList());
     }
 
     @DeleteMapping("/data")
@@ -63,7 +71,7 @@ public class UserController {
     @PreAuthorize("isAuthenticated()")
     public Mono<UserResponse> currentUser(@AuthenticationPrincipal Jwt jwt) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return userService.getById(actor.id());
+        return userService.getById(actor.id()).map(UserController::toResponse);
     }
 
     @PutMapping("/me/password")
@@ -74,13 +82,13 @@ public class UserController {
             @AuthenticationPrincipal Jwt jwt
     ) {
         AuthenticatedUser actor = JwtSupport.authenticatedUser(jwt);
-        return userService.changePassword(actor.id(), request);
+        return userService.changePassword(actor.id(), request.currentPassword(), request.newPassword());
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@accessGuard.isAdminOrOwns(#id, authentication)")
     public Mono<UserResponse> getById(@PathVariable Long id) {
-        return userService.getById(id);
+        return userService.getById(id).map(UserController::toResponse);
     }
 
     @GetMapping
@@ -92,8 +100,8 @@ public class UserController {
     ) {
         return userService.findAll(page, size)
                 .doOnNext(result -> response.getHeaders()
-                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.getTotalElements())))
-                .map(Page::getContent);
+                        .add(Pagination.TOTAL_COUNT_HEADER, String.valueOf(result.totalElements())))
+                .map(result -> result.content().stream().map(UserController::toResponse).toList());
     }
 
     @PutMapping("/{id}")
@@ -103,7 +111,9 @@ public class UserController {
             @Valid @RequestBody UpdateUserRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        return userService.update(id, request, JwtSupport.authenticatedUser(jwt));
+        return userService.update(
+                id, request.userName(), request.email(), request.role(), JwtSupport.authenticatedUser(jwt)
+        ).map(UserController::toResponse);
     }
 
     @PutMapping("/{id}/status")
@@ -112,7 +122,7 @@ public class UserController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateUserStatusRequest request
     ) {
-        return userService.updateStatus(id, request);
+        return userService.updateStatus(id, request.enabled(), request.locked()).map(UserController::toResponse);
     }
 
     @DeleteMapping("/{id}")
@@ -120,5 +130,16 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN')")
     public Mono<Void> delete(@PathVariable Long id) {
         return userService.delete(id);
+    }
+
+    private static UserResponse toResponse(UserAccount account) {
+        return new UserResponse(
+                account.id(),
+                account.userName(),
+                account.email(),
+                account.role(),
+                account.enabled(),
+                account.locked()
+        );
     }
 }

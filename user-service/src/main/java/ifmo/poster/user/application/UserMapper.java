@@ -1,24 +1,12 @@
-package ifmo.poster.user.mapper;
+package ifmo.poster.user.application;
 
 import ifmo.poster.contracts.user.UserDto;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.dto.UserResponse;
 
 public final class UserMapper {
 
     private UserMapper() {
         throw new AssertionError("Suppress default constructor for noninstantiability");
-    }
-
-    public static UserResponse toResponse(UserAccount account) {
-        return new UserResponse(
-                account.id(),
-                account.userName(),
-                account.email(),
-                account.role(),
-                account.enabled(),
-                account.locked()
-        );
     }
 
     public static UserDto toContract(UserAccount account) {

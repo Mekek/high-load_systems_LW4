@@ -1,4 +1,4 @@
-package ifmo.poster.user.dto;
+package ifmo.poster.user.adapter.in.web;
 
 import ifmo.poster.contracts.enums.Role;
 import jakarta.validation.constraints.Email;

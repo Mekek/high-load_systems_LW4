@@ -1,9 +1,8 @@
 package ifmo.poster.user.application.port.out;
 
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.user.domain.UserNotification;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 public interface UserNotificationRepository {
 
@@ -11,9 +10,9 @@ public interface UserNotificationRepository {
 
     Optional<UserNotification> findById(Long id);
 
-    Page<UserNotification> findByUserId(Long userId, Pageable pageable);
+    PageResult<UserNotification> findByUserId(Long userId, int page, int size);
 
-    Page<UserNotification> findAll(Pageable pageable);
+    PageResult<UserNotification> findAll(int page, int size);
 
     void deleteById(Long id);
 

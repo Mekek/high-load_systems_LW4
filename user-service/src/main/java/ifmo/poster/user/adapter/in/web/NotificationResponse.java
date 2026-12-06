@@ -1,4 +1,4 @@
-package ifmo.poster.user.dto;
+package ifmo.poster.user.adapter.in.web;
 
 import java.time.LocalDateTime;
 

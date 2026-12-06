@@ -2,8 +2,8 @@ package ifmo.poster.user.adapter.out.security;
 
 import ifmo.poster.user.application.port.out.AccountAuthentication;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.exception.AuthenticationFailedException;
-import ifmo.poster.user.security.PosterUserDetails;
+import ifmo.poster.user.application.AuthenticationFailedException;
+import ifmo.poster.user.adapter.out.security.PosterUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.DisabledException;

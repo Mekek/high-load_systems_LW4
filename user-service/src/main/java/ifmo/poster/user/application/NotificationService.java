@@ -1,19 +1,15 @@
 package ifmo.poster.user.application;
 
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import ifmo.poster.user.application.port.out.UserNotificationRepository;
 import ifmo.poster.user.domain.UserNotification;
-import ifmo.poster.user.dto.CreateNotificationRequest;
-import ifmo.poster.user.dto.NotificationResponse;
-import ifmo.poster.user.dto.UpdateNotificationRequest;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.security.access.AccessDeniedException;
+import ifmo.poster.contracts.exception.ForbiddenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Mono;
@@ -27,66 +23,62 @@ public class NotificationService {
     private final UserAccountRepository userAccounts;
     private final TransactionTemplate transactionTemplate;
 
-    public Mono<NotificationResponse> create(CreateNotificationRequest request) {
+    public Mono<UserNotification> create(Long userId, String title, String message) {
         return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
-                    requireUser(request.userId());
-                    UserNotification saved = notifications.save(new UserNotification(
+                    requireUser(userId);
+                    return notifications.save(new UserNotification(
                             null,
-                            request.userId(),
-                            request.title().trim(),
-                            request.message().trim(),
+                            userId,
+                            title.trim(),
+                            message.trim(),
                             false,
                             LocalDateTime.now()
                     ));
-                    return toResponse(saved);
                 }))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Mono<NotificationResponse> getById(Long id) {
-        return Mono.fromCallable(() -> toResponse(requireNotification(id)))
+    public Mono<UserNotification> getById(Long id) {
+        return Mono.fromCallable(() -> requireNotification(id))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Mono<Page<NotificationResponse>> findAll(Long userId, int page, int size, AuthenticatedUser actor) {
+    public Mono<PageResult<UserNotification>> findAll(Long userId, int page, int size, AuthenticatedUser actor) {
         return Mono.fromCallable(() -> {
                     Pagination.validate(page, size);
                     Long effectiveUserId = actor.isAdmin() ? userId : actor.id();
-                    var pageable = PageRequest.of(page, size);
                     if (effectiveUserId != null) {
                         requireUser(effectiveUserId);
-                        return notifications.findByUserId(effectiveUserId, pageable).map(this::toResponse);
+                        return notifications.findByUserId(effectiveUserId, page, size);
                     }
                     if (!actor.isAdmin()) {
-                        throw new AccessDeniedException("Нельзя просматривать чужие уведомления");
+                        throw new ForbiddenException("Нельзя просматривать чужие уведомления");
                     }
-                    return notifications.findAll(pageable).map(this::toResponse);
+                    return notifications.findAll(page, size);
                 })
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Mono<NotificationResponse> update(
+    public Mono<UserNotification> update(
             Long id,
-            UpdateNotificationRequest request,
+            String title,
+            String message,
+            boolean read,
             AuthenticatedUser actor
     ) {
         return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
                     UserNotification notification = requireNotification(id);
                     if (!actor.isAdmin() && !actor.owns(notification.userId())) {
-                        throw new AccessDeniedException("Нельзя просматривать чужие уведомления");
+                        throw new ForbiddenException("Нельзя просматривать чужие уведомления");
                     }
                     if (!actor.isAdmin()
-                            && (!notification.title().equals(request.title())
-                            || !notification.message().equals(request.message()))) {
-                        throw new AccessDeniedException(
+                            && (!notification.title().equals(title)
+                            || !notification.message().equals(message))) {
+                        throw new ForbiddenException(
                                 "Пользователь может изменять только статус прочтения уведомления"
                         );
                     }
-                    return toResponse(notifications.save(notification.withContent(
-                            request.title().trim(),
-                            request.message().trim(),
-                            request.read()
-                    )));
+                    return notifications.save(notification.withContent(title.trim(), message.trim(), read));
                 }))
                 .subscribeOn(Schedulers.boundedElastic());
     }
@@ -109,14 +101,4 @@ public class NotificationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Уведомление не найдено: id=" + id));
     }
 
-    private NotificationResponse toResponse(UserNotification notification) {
-        return new NotificationResponse(
-                notification.id(),
-                notification.userId(),
-                notification.title(),
-                notification.message(),
-                notification.read(),
-                notification.createdAt()
-        );
-    }
 }

@@ -1,4 +1,4 @@
-package ifmo.poster.user.security;
+package ifmo.poster.user.adapter.out.security;
 
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import lombok.RequiredArgsConstructor;

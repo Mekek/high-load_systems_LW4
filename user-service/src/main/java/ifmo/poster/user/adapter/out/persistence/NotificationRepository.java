@@ -1,6 +1,6 @@
-package ifmo.poster.user.repository;
+package ifmo.poster.user.adapter.out.persistence;
 
-import ifmo.poster.user.entity.Notification;
+import ifmo.poster.user.adapter.out.persistence.Notification;
 import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

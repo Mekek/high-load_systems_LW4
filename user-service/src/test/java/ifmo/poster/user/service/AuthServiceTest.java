@@ -18,11 +18,9 @@ import ifmo.poster.user.application.AuthService;
 import ifmo.poster.user.application.JwtTokenService;
 import ifmo.poster.user.application.port.out.RefreshTokenRevocations;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.dto.LoginRequest;
-import ifmo.poster.user.dto.RefreshTokenRequest;
-import ifmo.poster.user.dto.TokenResponse;
-import ifmo.poster.user.exception.AuthenticationFailedException;
-import ifmo.poster.user.security.PosterUserDetails;
+import ifmo.poster.user.application.IssuedTokens;
+import ifmo.poster.user.application.AuthenticationFailedException;
+import ifmo.poster.user.adapter.out.security.PosterUserDetails;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,11 +97,11 @@ class AuthServiceTest {
     @Test
     void acceptsCorrectPasswordAndReturnsToken() {
         UserAccount user = user("alice", "Correct123!");
-        TokenResponse expected = new TokenResponse("jwt", "refresh", "Bearer", 3600);
+        IssuedTokens expected = new IssuedTokens("jwt", "refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
         when(jwtTokenService.issue(user)).thenReturn(expected);
 
-        TokenResponse actual = authService.login(new LoginRequest("alice", "Correct123!")).block();
+        IssuedTokens actual = authService.login("alice", "Correct123!").block();
 
         assertThat(actual).isEqualTo(expected);
     }
@@ -113,7 +111,7 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("alice"))
                 .thenReturn(new PosterUserDetails(user("alice", "Correct123!")));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("alice", "wrong")).block())
+        assertThatThrownBy(() -> authService.login("alice", "wrong").block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Неверное имя пользователя или пароль");
     }
@@ -123,7 +121,7 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("missing"))
                 .thenThrow(new UsernameNotFoundException("missing"));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("missing", "wrong")).block())
+        assertThatThrownBy(() -> authService.login("missing", "wrong").block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Неверное имя пользователя или пароль");
     }
@@ -136,12 +134,12 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "alice", Role.USER),
                 Duration.ofDays(1)
         );
-        TokenResponse expected = new TokenResponse("new-access", "new-refresh", "Bearer", 3600);
+        IssuedTokens expected = new IssuedTokens("new-access", "new-refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
         when(revocations.revoke(any(), any(), any())).thenReturn(true);
         when(jwtTokenService.issue(user)).thenReturn(expected);
 
-        TokenResponse actual = authService.refresh(new RefreshTokenRequest(refreshJwt)).block();
+        IssuedTokens actual = authService.refresh(refreshJwt).block();
 
         assertThat(actual).isEqualTo(expected);
     }
@@ -153,7 +151,7 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "alice", Role.USER),
                 Duration.ofMinutes(10)
         );
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(accessJwt)).block())
+        assertThatThrownBy(() -> authService.refresh(accessJwt).block())
                 .isInstanceOf(AuthenticationFailedException.class);
 
         String refreshJwt = JwtSupport.encodeRefresh(
@@ -164,7 +162,7 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("deleted_user"))
                 .thenThrow(new UsernameNotFoundException("deleted_user"));
 
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(refreshJwt)).block())
+        assertThatThrownBy(() -> authService.refresh(refreshJwt).block())
                 .isInstanceOf(AuthenticationFailedException.class);
     }
 
@@ -173,7 +171,7 @@ class AuthServiceTest {
         UserAccount disabled = user("disabled_user", "Correct123!").withStatus(false, false);
         when(userDetailsService.loadUserByUsername("disabled_user")).thenReturn(new PosterUserDetails(disabled));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("disabled_user", "Correct123!")).block())
+        assertThatThrownBy(() -> authService.login("disabled_user", "Correct123!").block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Учётная запись отключена");
 
@@ -182,14 +180,14 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "disabled_user", Role.USER),
                 Duration.ofDays(1)
         );
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(disabledRefresh)).block())
+        assertThatThrownBy(() -> authService.refresh(disabledRefresh).block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Учётная запись отключена");
 
         UserAccount locked = user("locked_user", "Correct123!").withStatus(true, true);
         when(userDetailsService.loadUserByUsername("locked_user")).thenReturn(new PosterUserDetails(locked));
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("locked_user", "Correct123!")).block())
+        assertThatThrownBy(() -> authService.login("locked_user", "Correct123!").block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Учётная запись заблокирована");
 
@@ -198,7 +196,7 @@ class AuthServiceTest {
                 new AuthenticatedUser(1L, "locked_user", Role.USER),
                 Duration.ofDays(1)
         );
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(lockedRefresh)).block())
+        assertThatThrownBy(() -> authService.refresh(lockedRefresh).block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Учётная запись заблокирована");
     }
@@ -213,7 +211,7 @@ class AuthServiceTest {
         );
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
 
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(staleRefreshJwt)).block())
+        assertThatThrownBy(() -> authService.refresh(staleRefreshJwt).block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Токен отозван, выполните вход повторно");
     }
@@ -227,7 +225,7 @@ class AuthServiceTest {
         );
         when(revocations.exists(any())).thenReturn(true);
 
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(refreshJwt)).block())
+        assertThatThrownBy(() -> authService.refresh(refreshJwt).block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Refresh-токен уже использован или отозван");
         verify(userDetailsService, never()).loadUserByUsername(any());
@@ -244,7 +242,7 @@ class AuthServiceTest {
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
         when(revocations.revoke(any(), any(), any())).thenReturn(false);
 
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(refreshJwt)).block())
+        assertThatThrownBy(() -> authService.refresh(refreshJwt).block())
                 .isInstanceOf(AuthenticationFailedException.class)
                 .hasMessage("Refresh-токен уже использован или отозван");
     }
@@ -259,8 +257,8 @@ class AuthServiceTest {
         when(revocations.exists(any())).thenReturn(false, true);
         when(revocations.revoke(any(), any(), any())).thenReturn(true);
 
-        authService.logout(new RefreshTokenRequest(refreshJwt)).block();
-        authService.logout(new RefreshTokenRequest(refreshJwt)).block();
+        authService.logout(refreshJwt).block();
+        authService.logout(refreshJwt).block();
 
         verify(revocations).revoke(any(), any(), any());
 
@@ -288,9 +286,9 @@ class AuthServiceTest {
                 .encode(JwtEncoderParameters.from(header, claimsWithoutJti))
                 .getTokenValue();
 
-        assertThatThrownBy(() -> authService.refresh(new RefreshTokenRequest(tokenWithoutJti)).block())
+        assertThatThrownBy(() -> authService.refresh(tokenWithoutJti).block())
                 .isInstanceOf(AuthenticationFailedException.class);
-        assertThatThrownBy(() -> authService.logout(new RefreshTokenRequest(tokenWithoutJti)).block())
+        assertThatThrownBy(() -> authService.logout(tokenWithoutJti).block())
                 .isInstanceOf(AuthenticationFailedException.class);
     }
 

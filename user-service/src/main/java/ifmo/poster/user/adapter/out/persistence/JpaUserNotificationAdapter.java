@@ -1,16 +1,16 @@
 package ifmo.poster.user.adapter.out.persistence;
 
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
+import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.user.application.port.out.UserNotificationRepository;
 import ifmo.poster.user.domain.UserNotification;
-import ifmo.poster.user.entity.Notification;
-import ifmo.poster.user.entity.User;
-import ifmo.poster.user.repository.NotificationRepository;
-import ifmo.poster.user.repository.UserRepository;
+import ifmo.poster.user.adapter.out.persistence.Notification;
+import ifmo.poster.user.adapter.out.persistence.User;
+import ifmo.poster.user.adapter.out.persistence.NotificationRepository;
+import ifmo.poster.user.adapter.out.persistence.UserRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -46,13 +46,15 @@ public class JpaUserNotificationAdapter implements UserNotificationRepository {
     }
 
     @Override
-    public Page<UserNotification> findByUserId(Long userId, Pageable pageable) {
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable).map(this::toDomain);
+    public PageResult<UserNotification> findByUserId(Long userId, int page, int size) {
+        var found = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, PageRequest.of(page, size));
+        return new PageResult<>(found.getContent().stream().map(this::toDomain).toList(), found.getTotalElements());
     }
 
     @Override
-    public Page<UserNotification> findAll(Pageable pageable) {
-        return notificationRepository.findAll(pageable).map(this::toDomain);
+    public PageResult<UserNotification> findAll(int page, int size) {
+        var found = notificationRepository.findAll(PageRequest.of(page, size));
+        return new PageResult<>(found.getContent().stream().map(this::toDomain).toList(), found.getTotalElements());
     }
 
     @Override

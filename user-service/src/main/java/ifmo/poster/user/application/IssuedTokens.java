@@ -1,6 +1,6 @@
-package ifmo.poster.user.dto;
+package ifmo.poster.user.application;
 
-public record TokenResponse(
+public record IssuedTokens(
         String accessToken,
         String refreshToken,
         String tokenType,

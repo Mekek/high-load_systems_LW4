@@ -1,4 +1,4 @@
-package ifmo.poster.user.dto;
+package ifmo.poster.user.adapter.in.web;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;

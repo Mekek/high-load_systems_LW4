@@ -1,8 +1,8 @@
-package ifmo.poster.user.security;
+package ifmo.poster.user.adapter.out.security;
 
 import ifmo.poster.contracts.user.UserDto;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
-import ifmo.poster.user.mapper.UserMapper;
+import ifmo.poster.user.application.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

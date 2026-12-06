@@ -4,7 +4,6 @@ import com.nimbusds.jose.jwk.RSAKey;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.dto.TokenResponse;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -26,7 +25,7 @@ public class JwtTokenService {
         this.refreshExpirationSeconds = refreshExpirationSeconds;
     }
 
-    public TokenResponse issue(UserAccount user) {
+    public IssuedTokens issue(UserAccount user) {
         AuthenticatedUser actor = new AuthenticatedUser(
                 user.id(),
                 user.userName(),
@@ -39,6 +38,6 @@ public class JwtTokenService {
                 actor,
                 Duration.ofSeconds(refreshExpirationSeconds)
         );
-        return new TokenResponse(accessToken, refreshToken, "Bearer", expirationSeconds);
+        return new IssuedTokens(accessToken, refreshToken, "Bearer", expirationSeconds);
     }
 }
