@@ -6,24 +6,22 @@ import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.application.port.in.RegistrationUseCase;
+import ifmo.poster.event.application.port.out.ReactiveTransactionRunner;
 import ifmo.poster.event.application.port.out.RegistrationRecords;
 import ifmo.poster.event.domain.EventRegistration;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
 
-@Service
 @RequiredArgsConstructor
 public class RegistrationService implements RegistrationUseCase {
 
     private final RegistrationRecords registrationRepository;
     private final EventService eventService;
-    private final TransactionalOperator transactionalOperator;
+    private final ReactiveTransactionRunner transactionRunner;
 
     @Override
     public Mono<EventRegistration> create(EventRegistration registration) {
@@ -48,7 +46,7 @@ public class RegistrationService implements RegistrationUseCase {
                     }
                     return registrationRepository.save(registration);
                 });
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     @Override

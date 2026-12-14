@@ -16,7 +16,8 @@ import ifmo.poster.contracts.exception.ForbiddenException;
 
 class NotificationApplicationServiceTest {
     private final MemoryRepository repository = new MemoryRepository();
-    private final NotificationApplicationService service = new NotificationApplicationService(repository, value -> { });
+    private final NotificationApplicationService service = new NotificationApplicationService(
+            repository, value -> { }, java.util.function.Supplier::get);
 
     @Test
     void createsOnlyOneNotificationForRepeatedKafkaEvent() {

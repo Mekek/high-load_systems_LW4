@@ -9,10 +9,8 @@ import ifmo.poster.event.domain.TicketType;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-@Service
 @RequiredArgsConstructor
 public class TicketTypeService implements TicketTypeUseCase {
 

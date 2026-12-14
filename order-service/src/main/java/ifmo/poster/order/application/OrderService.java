@@ -19,12 +19,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-@Service
 @RequiredArgsConstructor
 public class OrderService {
 

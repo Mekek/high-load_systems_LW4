@@ -6,25 +6,23 @@ import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.event.application.port.in.WaitlistUseCase;
+import ifmo.poster.event.application.port.out.ReactiveTransactionRunner;
 import ifmo.poster.event.application.port.out.WaitlistRecords;
 import ifmo.poster.event.domain.TicketWaitlist;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
 
-@Service
 @RequiredArgsConstructor
 public class WaitlistService implements WaitlistUseCase {
 
     private final WaitlistRecords waitlistRepository;
     private final EventService eventService;
     private final TicketTypeService ticketTypeService;
-    private final TransactionalOperator transactionalOperator;
+    private final ReactiveTransactionRunner transactionRunner;
 
     @Override
     public Mono<TicketWaitlist> create(TicketWaitlist entry) {
@@ -48,7 +46,7 @@ public class WaitlistService implements WaitlistUseCase {
                         "Активная запись waitlist уже существует"
                 )))
                 .switchIfEmpty(Mono.defer(() -> waitlistRepository.save(entry)));
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     @Override

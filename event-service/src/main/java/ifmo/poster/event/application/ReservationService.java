@@ -7,6 +7,7 @@ import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.event.application.port.in.ReservationUseCase;
 import ifmo.poster.event.application.port.out.EventSettings;
+import ifmo.poster.event.application.port.out.ReactiveTransactionRunner;
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.application.port.out.ReservationHoldRecords;
 import ifmo.poster.event.application.port.out.ReservationRecords;
@@ -16,12 +17,9 @@ import ifmo.poster.event.domain.TicketType;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-@Service
 @RequiredArgsConstructor
 public class ReservationService implements ReservationUseCase {
 
@@ -30,7 +28,7 @@ public class ReservationService implements ReservationUseCase {
     private final ReservationRecords reservationRepository;
     private final ReservationHoldRecords holdRepository;
     private final SeatRecords seatRepository;
-    private final TransactionalOperator transactionalOperator;
+    private final ReactiveTransactionRunner transactionRunner;
     private final EventSettings eventSettings;
 
     @Override
@@ -54,7 +52,7 @@ public class ReservationService implements ReservationUseCase {
                             .flatMap(ticketType -> createReservation(event.getId(), ticketType, request.quantity()));
                 });
                 
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     @Override
@@ -76,7 +74,7 @@ public class ReservationService implements ReservationUseCase {
                             })
                             .then();
                 });
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     private Mono<TicketReservationDto> createReservation(Long eventId, TicketType ticketType, int quantity) {

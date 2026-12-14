@@ -1,37 +1,39 @@
 package ifmo.poster.file.application;
 
+import ifmo.poster.contracts.exception.ForbiddenException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.file.application.port.in.FileUseCase;
 import ifmo.poster.file.application.port.out.BinaryStorage;
 import ifmo.poster.file.application.port.out.FileEventPublisher;
 import ifmo.poster.file.application.port.out.FileMetadataRepository;
+import ifmo.poster.file.application.port.out.TransactionRunner;
 import ifmo.poster.file.domain.FileContent;
 import ifmo.poster.file.domain.StoredFile;
 import java.time.Instant;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
-import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-@Service
 public class FileApplicationService implements FileUseCase {
     private final FileMetadataRepository repository;
     private final BinaryStorage storage;
     private final FileEventPublisher eventPublisher;
+    private final TransactionRunner transactionRunner;
     private final long maxSize;
 
-    public FileApplicationService(FileMetadataRepository repository, BinaryStorage storage,
-                                  FileEventPublisher eventPublisher,
-                                  @Value("${file-storage.max-bytes:10485760}") long maxSize) {
+    public FileApplicationService(
+            FileMetadataRepository repository,
+            BinaryStorage storage,
+            FileEventPublisher eventPublisher,
+            TransactionRunner transactionRunner,
+            long maxSize
+    ) {
         this.repository = repository;
         this.storage = storage;
         this.eventPublisher = eventPublisher;
+        this.transactionRunner = transactionRunner;
         this.maxSize = maxSize;
     }
 
     @Override
-    @Transactional
     public StoredFile upload(Long ownerId, String originalName, String contentType, byte[] bytes) {
         if (bytes.length == 0 || bytes.length > maxSize) {
             throw new IllegalArgumentException("Размер файла должен быть от 1 байта до " + maxSize + " байт");
@@ -41,14 +43,22 @@ public class FileApplicationService implements FileUseCase {
         if (safeName.isBlank()) {
             throw new IllegalArgumentException("Имя файла не должно быть пустым");
         }
+        String resolvedName = safeName;
         UUID id = UUID.randomUUID();
         storage.save(id, bytes);
         try {
-            StoredFile saved = repository.save(new StoredFile(id, ownerId, safeName,
-                    contentType == null ? "application/octet-stream" : contentType,
-                    bytes.length, Instant.now()));
-            eventPublisher.fileUploaded(saved);
-            return saved;
+            return transactionRunner.inTransaction(() -> {
+                StoredFile saved = repository.save(new StoredFile(
+                        id,
+                        ownerId,
+                        resolvedName,
+                        contentType == null ? "application/octet-stream" : contentType,
+                        bytes.length,
+                        Instant.now()
+                ));
+                eventPublisher.fileUploaded(saved);
+                return saved;
+            });
         } catch (RuntimeException exception) {
             storage.delete(id);
             throw exception;

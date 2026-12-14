@@ -7,11 +7,9 @@ import ifmo.poster.event.domain.Seat;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
 
-@Service
 @RequiredArgsConstructor
 public class SeatService implements SeatUseCase {
 

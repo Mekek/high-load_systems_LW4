@@ -11,6 +11,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -38,6 +39,10 @@ public class SpringAccountAuthentication implements AccountAuthentication {
 
     @Override
     public UserAccount loadByUsername(String userName) {
-        return ((PosterUserDetails) userDetailsService.loadUserByUsername(userName)).account();
+        try {
+            return ((PosterUserDetails) userDetailsService.loadUserByUsername(userName)).account();
+        } catch (UsernameNotFoundException ex) {
+            throw new AuthenticationFailedException("Недействительный или просроченный refresh-токен");
+        }
     }
 }

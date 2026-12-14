@@ -15,7 +15,9 @@ import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.security.JwtSupport;
 import ifmo.poster.user.adapter.out.security.SpringAccountAuthentication;
 import ifmo.poster.user.application.AuthService;
-import ifmo.poster.user.application.JwtTokenService;
+import ifmo.poster.user.adapter.out.security.NimbusJwtTokenGateway;
+import ifmo.poster.user.application.port.out.TokenGateway;
+import ifmo.poster.user.application.port.out.TransactionRunner;
 import ifmo.poster.user.application.port.out.RefreshTokenRevocations;
 import ifmo.poster.user.domain.UserAccount;
 import ifmo.poster.user.application.IssuedTokens;
@@ -54,13 +56,11 @@ class AuthServiceTest {
     UserDetailsService userDetailsService;
 
     @Mock
-    JwtTokenService jwtTokenService;
-
-    @Mock
     RefreshTokenRevocations revocations;
 
     RSAKey rsaKey;
     PasswordEncoder passwordEncoder;
+    TokenGateway tokenGateway;
     AuthService authService;
 
     @BeforeEach
@@ -71,26 +71,13 @@ class AuthServiceTest {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         AuthenticationManager authenticationManager = new ProviderManager(provider);
-        TransactionTemplate transactionTemplate = new TransactionTemplate(new PlatformTransactionManager() {
-            @Override
-            public TransactionStatus getTransaction(TransactionDefinition definition) {
-                return new SimpleTransactionStatus();
-            }
-
-            @Override
-            public void commit(TransactionStatus status) {
-            }
-
-            @Override
-            public void rollback(TransactionStatus status) {
-            }
-        });
+        tokenGateway = org.mockito.Mockito.spy(new NimbusJwtTokenGateway(rsaKey, jwtDecoder, 3600, 604800));
+        TransactionRunner transactionRunner = java.util.function.Supplier::get;
         authService = new AuthService(
                 new SpringAccountAuthentication(authenticationManager, userDetailsService),
-                jwtTokenService,
-                jwtDecoder,
+                tokenGateway,
                 revocations,
-                transactionTemplate
+                transactionRunner
         );
     }
 
@@ -99,7 +86,7 @@ class AuthServiceTest {
         UserAccount user = user("alice", "Correct123!");
         IssuedTokens expected = new IssuedTokens("jwt", "refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
-        when(jwtTokenService.issue(user)).thenReturn(expected);
+        org.mockito.Mockito.doReturn(expected).when(tokenGateway).issue(user);
 
         IssuedTokens actual = authService.login("alice", "Correct123!").block();
 
@@ -137,7 +124,7 @@ class AuthServiceTest {
         IssuedTokens expected = new IssuedTokens("new-access", "new-refresh", "Bearer", 3600);
         when(userDetailsService.loadUserByUsername("alice")).thenReturn(new PosterUserDetails(user));
         when(revocations.revoke(any(), any(), any())).thenReturn(true);
-        when(jwtTokenService.issue(user)).thenReturn(expected);
+        org.mockito.Mockito.doReturn(expected).when(tokenGateway).issue(user);
 
         IssuedTokens actual = authService.refresh(refreshJwt).block();
 

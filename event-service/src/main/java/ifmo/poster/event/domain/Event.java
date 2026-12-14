@@ -30,16 +30,13 @@ public class Event {
         String normalizedLocation = requireNonBlank(location, "Локация обязательна");
         EventStatus resolvedStatus = status == null ? EventStatus.PENDING : status;
         String normalizedReason = blankToNull(blockReason);
-        if (resolvedStatus == EventStatus.BLOCKED && normalizedReason == null) {
-            throw new IllegalArgumentException("Нельзя заблокировать событие без указания причины");
-        }
         this.id = null;
         this.eventName = Objects.requireNonNull(eventName, "Название обязательно");
         this.description = description == null ? "" : description.trim();
         this.location = normalizedLocation;
         this.dateTime = dateTime;
         this.status = resolvedStatus;
-        this.blockReason = resolvedStatus == EventStatus.BLOCKED ? normalizedReason : null;
+        this.blockReason = normalizedReason;
     }
 
     public static Event restore(
@@ -86,15 +83,12 @@ public class Event {
         String normalizedLocation = requireNonBlank(location, "Локация обязательна");
         EventStatus resolvedStatus = Objects.requireNonNull(status, "Статус обязателен");
         String normalizedReason = blankToNull(blockReason);
-        if (resolvedStatus == EventStatus.BLOCKED && normalizedReason == null) {
-            throw new IllegalArgumentException("Для блокировки требуется причина");
-        }
         this.eventName = Objects.requireNonNull(eventName, "Название обязательно");
         this.description = description == null ? "" : description.trim();
         this.location = normalizedLocation;
         this.dateTime = dateTime;
         this.status = resolvedStatus;
-        this.blockReason = resolvedStatus == EventStatus.BLOCKED ? normalizedReason : null;
+        this.blockReason = normalizedReason;
     }
 
     public void approve() {

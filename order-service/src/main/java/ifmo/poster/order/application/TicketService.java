@@ -9,11 +9,9 @@ import ifmo.poster.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-@Service
 @RequiredArgsConstructor
 public class TicketService {
 

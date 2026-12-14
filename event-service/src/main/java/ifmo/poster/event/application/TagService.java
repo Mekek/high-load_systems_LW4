@@ -8,10 +8,8 @@ import ifmo.poster.event.application.port.out.TagRecords;
 import ifmo.poster.event.domain.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
-@Service
 @RequiredArgsConstructor
 public class TagService implements TagUseCase {
 

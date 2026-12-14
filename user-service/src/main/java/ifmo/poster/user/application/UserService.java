@@ -8,6 +8,7 @@ import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.contracts.user.UserDto;
 import ifmo.poster.security.AuthenticatedUser;
 import ifmo.poster.user.application.port.out.PasswordHasher;
+import ifmo.poster.user.application.port.out.TransactionRunner;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import ifmo.poster.user.application.port.out.UserNotificationRepository;
 import ifmo.poster.user.domain.UserAccount;
@@ -20,27 +21,24 @@ import java.util.Locale;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-@Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserAccountRepository userAccounts;
     private final UserNotificationRepository notifications;
-    private final TransactionTemplate transactionTemplate;
+    private final TransactionRunner transactionRunner;
     private final PasswordHasher passwordHasher;
 
     public Mono<UserAccount> create(NewAccount account) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> createOne(account)))
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> createOne(account)))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
     public Mono<List<UserAccount>> createBulk(List<NewAccount> accounts) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> {
                     assertUniqueWithinBatch(accounts);
                     List<UserAccount> created = new ArrayList<>(accounts.size());
                     for (NewAccount account : accounts) {
@@ -52,7 +50,7 @@ public class UserService {
     }
 
     public Mono<Void> clearAllData() {
-        return Mono.<Void>fromRunnable(() -> transactionTemplate.executeWithoutResult(status ->
+        return Mono.<Void>fromRunnable(() -> transactionRunner.inTransactionVoid(() ->
                         userAccounts.clearDemoData()))
                 .subscribeOn(Schedulers.boundedElastic());
     }
@@ -82,7 +80,7 @@ public class UserService {
             Role role,
             AuthenticatedUser actor
     ) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> {
                     UserAccount user = requireUser(id);
                     if (!actor.isAdmin() && role != user.role()) {
                         throw new ForbiddenException("Пользователь не может менять собственную роль");
@@ -98,7 +96,7 @@ public class UserService {
     }
 
     public Mono<UserAccount> updateStatus(Long id, boolean enabled, boolean locked) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> {
                     UserAccount user = requireUser(id);
                     UserAccount updated = user;
                     if (user.enabled() != enabled || user.locked() != locked) {
@@ -110,7 +108,7 @@ public class UserService {
     }
 
     public Mono<Void> changePassword(Long id, String currentPassword, String newPassword) {
-        return Mono.<Void>fromRunnable(() -> transactionTemplate.executeWithoutResult(status -> {
+        return Mono.<Void>fromRunnable(() -> transactionRunner.inTransactionVoid(() -> {
                     UserAccount user = requireUser(id);
                     if (!passwordHasher.matches(currentPassword, user.passwordHash())) {
                         throw new AuthenticationFailedException("Неверный текущий пароль");
@@ -121,7 +119,7 @@ public class UserService {
     }
 
     public Mono<Void> delete(Long id) {
-        return Mono.<Void>fromRunnable(() -> transactionTemplate.executeWithoutResult(status -> {
+        return Mono.<Void>fromRunnable(() -> transactionRunner.inTransactionVoid(() -> {
                     requireUser(id);
                     notifications.deleteByUserId(id);
                     userAccounts.deleteById(id);

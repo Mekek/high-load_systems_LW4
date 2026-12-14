@@ -11,6 +11,7 @@ import ifmo.poster.event.application.port.out.CatalogMaintenance;
 import ifmo.poster.event.application.port.out.EventRecords;
 import ifmo.poster.event.application.port.out.EventSettings;
 import ifmo.poster.event.application.port.out.EventTagRecords;
+import ifmo.poster.event.application.port.out.ReactiveTransactionRunner;
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.application.port.out.TagRecords;
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
@@ -22,12 +23,9 @@ import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-@Service
 @RequiredArgsConstructor
 public class EventService implements EventUseCase {
 
@@ -37,7 +35,7 @@ public class EventService implements EventUseCase {
     private final SeatRecords seatRepository;
     private final TicketTypeRecords ticketTypeRepository;
     private final TagService tagService;
-    private final TransactionalOperator transactionalOperator;
+    private final ReactiveTransactionRunner transactionRunner;
     private final CatalogMaintenance catalogMaintenance;
     private final EventSettings eventSettings;
 
@@ -47,7 +45,7 @@ public class EventService implements EventUseCase {
                 .flatMap(saved -> replaceTags(saved.getId(), command.tagNames()).thenReturn(saved))
                 .flatMap(saved -> createDefaultSeats(saved.getId()).thenReturn(saved))
                 .flatMap(this::toDetails);
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     @Override
@@ -107,7 +105,7 @@ public class EventService implements EventUseCase {
                 })
                 .flatMap(saved -> replaceTags(saved.getId(), tagNames).thenReturn(saved))
                 .flatMap(this::toDetails);
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     @Override
@@ -120,7 +118,7 @@ public class EventService implements EventUseCase {
         if (status == EventStatus.BLOCKED && (blockReason == null || blockReason.isBlank())) {
             return Mono.error(new IllegalArgumentException("Для блокировки требуется причина"));
         }
-        return transactionalOperator.transactional(requireEvent(id)
+        return transactionRunner.inTransaction(requireEvent(id)
                 .flatMap(event -> {
                     event.moderate(status, blockReason);
                     return eventRepository.save(event);
@@ -133,7 +131,7 @@ public class EventService implements EventUseCase {
         Mono<Void> pipeline = requireEvent(id)
                 .flatMap(event -> eventTagRepository.deleteByEventId(event.getId()).thenReturn(event))
                 .flatMap(event -> eventRepository.deleteById(event.getId()));
-        return transactionalOperator.transactional(pipeline);
+        return transactionRunner.inTransaction(pipeline);
     }
 
     Mono<Event> requireVisibleEvent(Long id, AuthenticatedUser actor) {

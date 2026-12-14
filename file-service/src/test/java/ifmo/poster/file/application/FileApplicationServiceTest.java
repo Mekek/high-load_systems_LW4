@@ -27,7 +27,8 @@ class FileApplicationServiceTest {
         public void delete(UUID id) { data.remove(id); }
     };
     private final FileEventPublisher events = file -> { };
-    private final FileApplicationService service = new FileApplicationService(repository, storage, events, 10);
+    private final FileApplicationService service = new FileApplicationService(
+            repository, storage, events, java.util.function.Supplier::get, 10);
 
     @Test
     void storesSafeNameAndReturnsContentToOwner() {

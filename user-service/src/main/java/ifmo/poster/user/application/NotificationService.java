@@ -4,27 +4,25 @@ import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.contracts.support.Pagination;
 import ifmo.poster.security.AuthenticatedUser;
+import ifmo.poster.user.application.port.out.TransactionRunner;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import ifmo.poster.user.application.port.out.UserNotificationRepository;
 import ifmo.poster.user.domain.UserNotification;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import ifmo.poster.contracts.exception.ForbiddenException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-@Service
 @RequiredArgsConstructor
 public class NotificationService {
 
     private final UserNotificationRepository notifications;
     private final UserAccountRepository userAccounts;
-    private final TransactionTemplate transactionTemplate;
+    private final TransactionRunner transactionRunner;
 
     public Mono<UserNotification> create(Long userId, String title, String message) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> {
                     requireUser(userId);
                     return notifications.save(new UserNotification(
                             null,
@@ -66,7 +64,7 @@ public class NotificationService {
             boolean read,
             AuthenticatedUser actor
     ) {
-        return Mono.fromCallable(() -> transactionTemplate.execute(status -> {
+        return Mono.fromCallable(() -> transactionRunner.inTransaction(() -> {
                     UserNotification notification = requireNotification(id);
                     if (!actor.isAdmin() && !actor.owns(notification.userId())) {
                         throw new ForbiddenException("Нельзя просматривать чужие уведомления");
@@ -84,7 +82,7 @@ public class NotificationService {
     }
 
     public Mono<Void> delete(Long id) {
-        return Mono.<Void>fromRunnable(() -> transactionTemplate.executeWithoutResult(status -> {
+        return Mono.<Void>fromRunnable(() -> transactionRunner.inTransactionVoid(() -> {
                     requireNotification(id);
                     notifications.deleteById(id);
                 }))

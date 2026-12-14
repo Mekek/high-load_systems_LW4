@@ -26,6 +26,11 @@ public class CleanArchitectureRules {
             );
 
     @ArchTest
+    public static final ArchRule application_layer_should_not_depend_on_spring = noClasses()
+            .that().resideInAPackage("..application..")
+            .should().dependOnClassesThat().resideInAPackage("org.springframework..");
+
+    @ArchTest
     public static final ArchRule application_layer_should_not_depend_on_external_agents = noClasses()
             .that().resideInAPackage("..application..")
             .should().dependOnClassesThat().resideInAnyPackage(
