@@ -13,6 +13,7 @@ import ifmo.poster.order.adapter.out.persistence.Order;
 import ifmo.poster.order.adapter.out.persistence.OrderItem;
 import ifmo.poster.order.adapter.out.persistence.Ticket;
 import ifmo.poster.order.adapter.out.persistence.OrderMapper;
+import ifmo.poster.order.application.port.out.OrderEventPublisher;
 import ifmo.poster.order.application.port.out.OrderStore;
 import ifmo.poster.order.domain.CustomerOrder;
 import ifmo.poster.order.adapter.out.persistence.OrderRepository;
@@ -35,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrderPersistenceService implements OrderStore {
 
     private final OrderRepository orderRepository;
+    private final OrderEventPublisher orderEventPublisher;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -42,7 +44,7 @@ public class OrderPersistenceService implements OrderStore {
     @Transactional
     public void clearAllData() {
         entityManager.createNativeQuery(
-                "TRUNCATE TABLE tickets, order_items, orders RESTART IDENTITY CASCADE"
+                "TRUNCATE TABLE tickets, order_items, orders, outbox_events RESTART IDENTITY CASCADE"
         ).executeUpdate();
     }
 
@@ -85,7 +87,9 @@ public class OrderPersistenceService implements OrderStore {
         order.setItems(items);
 
         Order saved = orderRepository.save(order);
-        return OrderMapper.toResponse(saved);
+        CustomerOrder result = OrderMapper.toResponse(saved);
+        orderEventPublisher.orderCreated(result);
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +122,9 @@ public class OrderPersistenceService implements OrderStore {
         order.setStatus(OrderStatus.CONFIRMED);
         order.getItems().forEach(item -> item.getTickets()
                 .forEach(ticket -> ticket.setStatus(TicketStatus.SOLD)));
-        return OrderMapper.toResponse(orderRepository.save(order));
+        CustomerOrder result = OrderMapper.toResponse(orderRepository.save(order));
+        orderEventPublisher.orderStatusChanged(result);
+        return result;
     }
 
     @Transactional
@@ -133,7 +139,9 @@ public class OrderPersistenceService implements OrderStore {
         order.setStatus(OrderStatus.CANCELLED);
         order.getItems().forEach(item -> item.getTickets()
                 .forEach(ticket -> ticket.setStatus(TicketStatus.AVAILABLE)));
-        return OrderMapper.toResponse(orderRepository.save(order));
+        CustomerOrder result = OrderMapper.toResponse(orderRepository.save(order));
+        orderEventPublisher.orderStatusChanged(result);
+        return result;
     }
 
     @Transactional(readOnly = true)

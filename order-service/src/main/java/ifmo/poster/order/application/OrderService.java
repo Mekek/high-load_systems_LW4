@@ -9,7 +9,6 @@ import ifmo.poster.order.domain.OrderItemDraft;
 import ifmo.poster.order.domain.OrderDraft;
 import ifmo.poster.order.domain.CustomerOrder;
 import ifmo.poster.order.application.port.out.EventCatalog;
-import ifmo.poster.order.application.port.out.OrderEventPublisher;
 import ifmo.poster.order.application.port.out.OrderStore;
 import ifmo.poster.order.application.port.out.UserDirectory;
 import ifmo.poster.security.AuthenticatedUser;
@@ -34,7 +33,6 @@ public class OrderService {
     private final UserDirectory userClientService;
     private final EventCatalog eventClientService;
     private final OrderStore persistenceService;
-    private final OrderEventPublisher orderEventPublisher;
 
     public Mono<CustomerOrder> create(OrderDraft request, AuthenticatedUser actor) {
         if (!actor.isAdmin() && !actor.owns(request.userId())) {
@@ -50,8 +48,7 @@ public class OrderService {
                     return reserveAll(request.items());
                 })
                 .flatMap(reservations -> blocking(() -> persistenceService.createPendingOrder(request, reservations))
-                        .onErrorResume(error -> compensate(reservations).then(Mono.error(error))))
-                .doOnNext(orderEventPublisher::orderCreated);
+                        .onErrorResume(error -> compensate(reservations).then(Mono.error(error))));
     }
 
     public Mono<List<CustomerOrder>> createBulk(
@@ -95,8 +92,7 @@ public class OrderService {
                             "Подтверждать заказы может только admin"
                     ));
                 }
-                return blocking(() -> persistenceService.confirm(id))
-                        .doOnNext(orderEventPublisher::orderStatusChanged);
+                return blocking(() -> persistenceService.confirm(id));
             }
             if (status == OrderStatus.CANCELLED) {
                 return cancel(existing, actor);
@@ -137,8 +133,7 @@ public class OrderService {
                             );
                             return Mono.empty();
                         }))
-                .then(blocking(() -> persistenceService.markCancelled(order.id())))
-                .doOnNext(orderEventPublisher::orderStatusChanged);
+                .then(blocking(() -> persistenceService.markCancelled(order.id())));
     }
 
     private Mono<List<TicketReservationDto>> reserveAll(List<OrderItemDraft> items) {

@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: file-002-create-outbox-events
+      author: lab4
+      changes:
+        - createTable:
+            tableName: outbox_events
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints: {primaryKey: true, nullable: false}
+              - column:
+                  name: topic
+                  type: VARCHAR(128)
+                  constraints: {nullable: false}
+              - column:
+                  name: partition_key
+                  type: VARCHAR(128)
+                  constraints: {nullable: false}
+              - column:
+                  name: event_type
+                  type: VARCHAR(128)
+                  constraints: {nullable: false}
+              - column:
+                  name: payload
+                  type: TEXT
+                  constraints: {nullable: false}
+              - column:
+                  name: status
+                  type: VARCHAR(16)
+                  defaultValue: PENDING
+                  constraints: {nullable: false}
+              - column:
+                  name: attempts
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints: {nullable: false}
+              - column:
+                  name: next_attempt_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints: {nullable: false}
+              - column:
+                  name: locked_until
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints: {nullable: true}
+              - column:
+                  name: processed_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints: {nullable: true}
+              - column:
+                  name: last_error
+                  type: TEXT
+                  constraints: {nullable: true}
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints: {nullable: false}
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE INDEX idx_outbox_events_pending
+              ON outbox_events (next_attempt_at, created_at)
+              WHERE status = 'PENDING';
+        - sql:
+            dbms: postgresql
+            sql: >-
+              CREATE INDEX idx_outbox_events_in_progress_lock
+              ON outbox_events (locked_until)
+              WHERE status = 'IN_PROGRESS';

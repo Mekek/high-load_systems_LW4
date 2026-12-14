@@ -3,8 +3,6 @@ package ifmo.poster.user.adapter.out.persistence;
 import ifmo.poster.contracts.support.PageResult;
 import ifmo.poster.user.application.port.out.UserAccountRepository;
 import ifmo.poster.user.domain.UserAccount;
-import ifmo.poster.user.adapter.out.persistence.User;
-import ifmo.poster.user.adapter.out.persistence.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.Optional;
