@@ -29,7 +29,7 @@ public class RegistrationService implements RegistrationUseCase {
     public Mono<EventRegistration> create(EventRegistration registration) {
         Mono<EventRegistration> pipeline = eventService.requireEvent(registration.getEventId())
                 .flatMap(event -> {
-                    if (event.getStatus() != EventStatus.ACTIVE) {
+                    if (!event.isActive()) {
                         return Mono.error(new ConflictException(
                                 "Регистрация невозможна, так как событие не активно: eventId="
                                         + registration.getEventId()
@@ -80,7 +80,7 @@ public class RegistrationService implements RegistrationUseCase {
                     if (!actor.isAdmin() && !actor.owns(registration.getUserId())) {
                         return Mono.error(new ForbiddenException("Нельзя управлять чужой регистрацией"));
                     }
-                    registration.setStatus(status);
+                    registration.changeStatus(status);
                     return registrationRepository.save(registration);
                 });
     }

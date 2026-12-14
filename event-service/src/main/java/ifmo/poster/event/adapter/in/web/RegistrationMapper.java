@@ -18,7 +18,7 @@ public final class RegistrationMapper {
     }
 
     public static void updateEntity(EventRegistration registration, UpdateRegistrationRequest request) {
-        registration.setStatus(request.status());
+        registration.changeStatus(request.status());
     }
 
     public static RegistrationResponse toResponse(EventRegistration registration) {

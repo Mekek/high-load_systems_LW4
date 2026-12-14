@@ -26,10 +26,7 @@ public class TicketTypeService implements TicketTypeUseCase {
                     if (Boolean.TRUE.equals(exists)) {
                         return Mono.error(new ConflictException("Тип билета уже существует: " + typeName));
                     }
-                    TicketType ticketType = new TicketType();
-                    ticketType.setTypeName(normalized);
-                    ticketType.setPrice(price);
-                    return ticketTypeRepository.save(ticketType);
+                    return ticketTypeRepository.save(new TicketType(normalized, price));
                 });
     }
 
@@ -59,8 +56,7 @@ public class TicketTypeService implements TicketTypeUseCase {
                         })
                         .switchIfEmpty(Mono.just(ticketType)))
                 .flatMap(ticketType -> {
-                    ticketType.setTypeName(normalized);
-                    ticketType.setPrice(price);
+                    ticketType.update(normalized, price);
                     return ticketTypeRepository.save(ticketType);
                 });
     }

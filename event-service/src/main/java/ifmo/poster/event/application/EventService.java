@@ -95,12 +95,14 @@ public class EventService implements EventUseCase {
     public Mono<EventDetails> update(Long id, Event draft, List<String> tagNames) {
         Mono<EventDetails> pipeline = requireEvent(id)
                 .flatMap(event -> {
-                    event.setEventName(draft.getEventName());
-                    event.setDescription(draft.getDescription());
-                    event.setLocation(draft.getLocation());
-                    event.setDateTime(draft.getDateTime());
-                    event.setStatus(draft.getStatus());
-                    event.setBlockReason(draft.getBlockReason());
+                    event.updateDetails(
+                            draft.getEventName(),
+                            draft.getDescription(),
+                            draft.getLocation(),
+                            draft.getDateTime(),
+                            draft.getStatus(),
+                            draft.getBlockReason()
+                    );
                     return eventRepository.save(event);
                 })
                 .flatMap(saved -> replaceTags(saved.getId(), tagNames).thenReturn(saved))
@@ -120,8 +122,7 @@ public class EventService implements EventUseCase {
         }
         return transactionalOperator.transactional(requireEvent(id)
                 .flatMap(event -> {
-                    event.setStatus(status);
-                    event.setBlockReason(status == EventStatus.BLOCKED ? blockReason.trim() : null);
+                    event.moderate(status, blockReason);
                     return eventRepository.save(event);
                 })
                 .flatMap(this::toDetails));
@@ -137,7 +138,7 @@ public class EventService implements EventUseCase {
 
     Mono<Event> requireVisibleEvent(Long id, AuthenticatedUser actor) {
         return requireEvent(id).flatMap(event -> {
-            if (!actor.canViewAllEvents() && event.getStatus() != EventStatus.ACTIVE) {
+            if (!event.isVisibleTo(actor.canViewAllEvents())) {
                 return Mono.error(new ForbiddenException("Недостаточно прав для просмотра события"));
             }
             return Mono.just(event);
@@ -165,15 +166,9 @@ public class EventService implements EventUseCase {
         int seatsPerType = eventSettings.defaultSeatsPerTicketType();
         return ticketTypeRepository.findAll()
                 .concatMap(ticketType -> Flux.range(1, seatsPerType)
-                        .concatMap(number -> {
-                            Seat seat = new Seat();
-                            seat.setEventId(eventId);
-                            seat.setTicketTypeId(ticketType.getId());
-                            seat.setNumber(number);
-                            seat.setRow("A");
-                            seat.setSectorName(ticketType.getTypeName());
-                            return seatRepository.save(seat);
-                        }))
+                        .concatMap(number -> seatRepository.save(
+                                Seat.createDefault(eventId, ticketType.getId(), "A", number, ticketType.getTypeName())
+                        )))
                 .then();
     }
 

@@ -25,9 +25,7 @@ public class TagService implements TagUseCase {
                     if (Boolean.TRUE.equals(exists)) {
                         return Mono.error(new ConflictException("Тег уже существует: " + name));
                     }
-                    Tag tag = new Tag();
-                    tag.setName(normalized);
-                    return tagRepository.save(tag);
+                    return tagRepository.save(new Tag(normalized));
                 });
     }
 
@@ -55,7 +53,7 @@ public class TagService implements TagUseCase {
                         })
                         .switchIfEmpty(Mono.just(tag)))
                 .flatMap(tag -> {
-                    tag.setName(normalized);
+                    tag.rename(normalized);
                     return tagRepository.save(tag);
                 });
     }
@@ -74,9 +72,7 @@ public class TagService implements TagUseCase {
         String normalized = name.trim();
         return tagRepository.findByNameIgnoreCase(normalized)
                 .switchIfEmpty(Mono.defer(() -> {
-                    Tag tag = new Tag();
-                    tag.setName(normalized);
-                    return tagRepository.save(tag);
+                    return tagRepository.save(new Tag(normalized));
                 }));
     }
 }

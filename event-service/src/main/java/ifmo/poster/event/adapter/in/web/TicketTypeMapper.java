@@ -12,15 +12,11 @@ public final class TicketTypeMapper {
     }
 
     public static TicketType toEntity(CreateTicketTypeRequest request) {
-        TicketType ticketType = new TicketType();
-        ticketType.setTypeName(request.typeName().trim());
-        ticketType.setPrice(request.price());
-        return ticketType;
+        return new TicketType(request.typeName(), request.price());
     }
 
     public static void updateEntity(TicketType ticketType, UpdateTicketTypeRequest request) {
-        ticketType.setTypeName(request.typeName().trim());
-        ticketType.setPrice(request.price());
+        ticketType.update(request.typeName(), request.price());
     }
 
     public static TicketTypeResponse toResponse(TicketType ticketType) {

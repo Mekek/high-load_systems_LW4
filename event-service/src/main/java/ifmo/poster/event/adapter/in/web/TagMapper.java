@@ -12,13 +12,11 @@ public final class TagMapper {
     }
 
     public static Tag toEntity(CreateTagRequest request) {
-        Tag tag = new Tag();
-        tag.setName(request.name().trim());
-        return tag;
+        return new Tag(request.name());
     }
 
     public static void updateEntity(Tag tag, UpdateTagRequest request) {
-        tag.setName(request.name().trim());
+        tag.rename(request.name());
     }
 
     public static TagResponse toResponse(Tag tag) {

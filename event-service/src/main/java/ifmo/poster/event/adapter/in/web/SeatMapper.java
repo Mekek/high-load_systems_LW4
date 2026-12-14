@@ -10,8 +10,6 @@ public final class SeatMapper {
     }
 
     public static SeatResponse toResponse(Seat seat) {
-        boolean available = seat.getTicketId() == null
-                && (seat.getReservationId() == null || seat.getReservationId().isBlank());
         return new SeatResponse(
                 seat.getId(),
                 seat.getEventId(),
@@ -22,7 +20,7 @@ public final class SeatMapper {
                 seat.getXCoordinate(),
                 seat.getYCoordinate(),
                 seat.getReservationId(),
-                available
+                seat.isAvailable()
         );
     }
 }

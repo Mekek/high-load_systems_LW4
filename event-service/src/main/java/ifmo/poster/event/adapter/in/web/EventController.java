@@ -90,8 +90,7 @@ public class EventController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateEventRequest request
     ) {
-        Event draft = new Event();
-        EventMapper.updateEntity(draft, request);
+        Event draft = EventMapper.toDraft(request);
         return events.update(id, draft, request.tagNames()).map(EventMapper::toResponse);
     }
 

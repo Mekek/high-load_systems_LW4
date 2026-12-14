@@ -30,7 +30,7 @@ public class WaitlistService implements WaitlistUseCase {
     public Mono<TicketWaitlist> create(TicketWaitlist entry) {
         Mono<TicketWaitlist> pipeline = eventService.requireEvent(entry.getEventId())
                 .flatMap(event -> {
-                    if (event.getStatus() != EventStatus.ACTIVE) {
+                    if (!event.isActive()) {
                         return Mono.error(new ConflictException(
                                 "Регистрация невозможна, так как событие не активно: eventId=" + entry.getEventId()
                         ));
@@ -85,7 +85,7 @@ public class WaitlistService implements WaitlistUseCase {
                                 "Пользователь может изменить статус заявки только на CANCELLED"
                         ));
                     }
-                    waitlist.setStatus(status);
+                    waitlist.changeStatus(status);
                     return waitlistRepository.save(waitlist);
                 });
     }

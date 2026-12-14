@@ -2,7 +2,6 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.RegistrationRecords;
 import ifmo.poster.event.domain.EventRegistration;
-import ifmo.poster.event.adapter.out.persistence.EventRegistrationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,13 +15,12 @@ public class R2dbcRegistrationRecords implements RegistrationRecords {
 
     @Override
     public Mono<EventRegistration> save(EventRegistration registration) {
-        var row = PersistenceCopies.copy(registration, ifmo.poster.event.adapter.out.persistence.entity.EventRegistration::new);
-        return PersistenceCopies.map(registrations.save(row), EventRegistration::new);
+        return registrations.save(toRow(registration)).map(R2dbcRegistrationRecords::toDomain);
     }
 
     @Override
     public Mono<EventRegistration> findById(Long id) {
-        return PersistenceCopies.map(registrations.findById(id), EventRegistration::new);
+        return registrations.findById(id).map(R2dbcRegistrationRecords::toDomain);
     }
 
     @Override
@@ -32,10 +30,8 @@ public class R2dbcRegistrationRecords implements RegistrationRecords {
 
     @Override
     public Flux<EventRegistration> findFilteredPaged(Long eventId, Long userId, int limit, long offset) {
-        return PersistenceCopies.map(
-                registrations.findFilteredPaged(eventId, userId, limit, offset),
-                EventRegistration::new
-        );
+        return registrations.findFilteredPaged(eventId, userId, limit, offset)
+                .map(R2dbcRegistrationRecords::toDomain);
     }
 
     @Override
@@ -46,5 +42,25 @@ public class R2dbcRegistrationRecords implements RegistrationRecords {
     @Override
     public Mono<Void> deleteById(Long id) {
         return registrations.deleteById(id);
+    }
+
+    private static ifmo.poster.event.adapter.out.persistence.entity.EventRegistration toRow(EventRegistration registration) {
+        var row = new ifmo.poster.event.adapter.out.persistence.entity.EventRegistration();
+        row.setId(registration.getId());
+        row.setUserId(registration.getUserId());
+        row.setEventId(registration.getEventId());
+        row.setRegistrationDate(registration.getRegistrationDate());
+        row.setStatus(registration.getStatus());
+        return row;
+    }
+
+    private static EventRegistration toDomain(ifmo.poster.event.adapter.out.persistence.entity.EventRegistration row) {
+        return EventRegistration.restore(
+                row.getId(),
+                row.getUserId(),
+                row.getEventId(),
+                row.getRegistrationDate(),
+                row.getStatus()
+        );
     }
 }

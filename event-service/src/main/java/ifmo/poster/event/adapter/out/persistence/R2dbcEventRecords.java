@@ -2,7 +2,7 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.EventRecords;
 import ifmo.poster.event.domain.Event;
-import ifmo.poster.event.adapter.out.persistence.EventRepository;
+import ifmo.poster.event.domain.EventName;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,13 +16,12 @@ public class R2dbcEventRecords implements EventRecords {
 
     @Override
     public Mono<Event> save(Event event) {
-        var row = PersistenceCopies.copy(event, ifmo.poster.event.adapter.out.persistence.entity.Event::new);
-        return PersistenceCopies.map(events.save(row), Event::new);
+        return events.save(toRow(event)).map(R2dbcEventRecords::toDomain);
     }
 
     @Override
     public Mono<Event> findById(Long id) {
-        return PersistenceCopies.map(events.findById(id), Event::new);
+        return events.findById(id).map(R2dbcEventRecords::toDomain);
     }
 
     @Override
@@ -32,6 +31,30 @@ public class R2dbcEventRecords implements EventRecords {
 
     @Override
     public Flux<Event> findNextBatchOfEvents(String status, Long lastSeenId, int limit) {
-        return PersistenceCopies.map(events.findNextBatchOfEvents(status, lastSeenId, limit), Event::new);
+        return events.findNextBatchOfEvents(status, lastSeenId, limit).map(R2dbcEventRecords::toDomain);
+    }
+
+    private static ifmo.poster.event.adapter.out.persistence.entity.Event toRow(Event event) {
+        var row = new ifmo.poster.event.adapter.out.persistence.entity.Event();
+        row.setId(event.getId());
+        row.setEventName(event.getEventName().value());
+        row.setDescription(event.getDescription());
+        row.setLocation(event.getLocation());
+        row.setDateTime(event.getDateTime());
+        row.setStatus(event.getStatus());
+        row.setBlockReason(event.getBlockReason());
+        return row;
+    }
+
+    private static Event toDomain(ifmo.poster.event.adapter.out.persistence.entity.Event row) {
+        return Event.restore(
+                row.getId(),
+                new EventName(row.getEventName()),
+                row.getDescription(),
+                row.getLocation(),
+                row.getDateTime(),
+                row.getStatus(),
+                row.getBlockReason()
+        );
     }
 }

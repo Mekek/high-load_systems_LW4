@@ -45,7 +45,7 @@ public class ReservationService implements ReservationUseCase {
         
         Mono<TicketReservationDto> pipeline = eventService.requireEvent(request.eventId())
                 .flatMap(event -> {
-                    if (event.getStatus() != EventStatus.ACTIVE) {
+                    if (!event.isActive()) {
                         return Mono.error(new ConflictException(
                                 "Резерв доступен только для ACTIVE событий"
                         ));
@@ -64,14 +64,14 @@ public class ReservationService implements ReservationUseCase {
                         "Резерв не найден: reservationId=" + reservationId
                 )))
                 .flatMap(reservation -> {
-                    if ("CANCELLED".equals(reservation.getStatus())) {
+                    if (reservation.isCancelled()) {
                         return Mono.empty();
                     }
-                    reservation.setStatus("CANCELLED");
+                    reservation.cancel();
                     return reservationRepository.save(reservation)
                             .thenMany(seatRepository.findByReservationId(reservationId))
                             .concatMap(seat -> {
-                                seat.setReservationId(null);
+                                seat.release();
                                 return seatRepository.save(seat);
                             })
                             .then();
@@ -113,7 +113,7 @@ public class ReservationService implements ReservationUseCase {
                     }
                     return Flux.fromIterable(seats)
                             .concatMap(seat -> {
-                                seat.setReservationId(publicId);
+                                seat.reserve(publicId);
                                 return seatRepository.save(seat);
                             })
                             .then();

@@ -18,7 +18,7 @@ public final class WaitlistMapper {
     }
 
     public static void updateEntity(TicketWaitlist waitlist, UpdateWaitlistRequest request) {
-        waitlist.setStatus(request.status());
+        waitlist.changeStatus(request.status());
     }
 
     public static WaitlistResponse toResponse(TicketWaitlist waitlist) {

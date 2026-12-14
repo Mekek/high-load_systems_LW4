@@ -2,7 +2,6 @@ package ifmo.poster.event.adapter.out.persistence;
 
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
 import ifmo.poster.event.domain.TicketType;
-import ifmo.poster.event.adapter.out.persistence.TicketTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -16,18 +15,17 @@ public class R2dbcTicketTypeRecords implements TicketTypeRecords {
 
     @Override
     public Mono<TicketType> save(TicketType ticketType) {
-        var row = PersistenceCopies.copy(ticketType, ifmo.poster.event.adapter.out.persistence.entity.TicketType::new);
-        return PersistenceCopies.map(ticketTypes.save(row), TicketType::new);
+        return ticketTypes.save(toRow(ticketType)).map(R2dbcTicketTypeRecords::toDomain);
     }
 
     @Override
     public Mono<TicketType> findById(Long id) {
-        return PersistenceCopies.map(ticketTypes.findById(id), TicketType::new);
+        return ticketTypes.findById(id).map(R2dbcTicketTypeRecords::toDomain);
     }
 
     @Override
     public Mono<TicketType> findByTypeNameIgnoreCase(String typeName) {
-        return PersistenceCopies.map(ticketTypes.findByTypeNameIgnoreCase(typeName), TicketType::new);
+        return ticketTypes.findByTypeNameIgnoreCase(typeName).map(R2dbcTicketTypeRecords::toDomain);
     }
 
     @Override
@@ -37,16 +35,28 @@ public class R2dbcTicketTypeRecords implements TicketTypeRecords {
 
     @Override
     public Flux<TicketType> findAll() {
-        return PersistenceCopies.map(ticketTypes.findAll(), TicketType::new);
+        return ticketTypes.findAll().map(R2dbcTicketTypeRecords::toDomain);
     }
 
     @Override
     public Flux<TicketType> findAllPaged(int limit, long offset) {
-        return PersistenceCopies.map(ticketTypes.findAllPaged(limit, offset), TicketType::new);
+        return ticketTypes.findAllPaged(limit, offset).map(R2dbcTicketTypeRecords::toDomain);
     }
 
     @Override
     public Mono<Void> deleteById(Long id) {
         return ticketTypes.deleteById(id);
+    }
+
+    private static ifmo.poster.event.adapter.out.persistence.entity.TicketType toRow(TicketType ticketType) {
+        var row = new ifmo.poster.event.adapter.out.persistence.entity.TicketType();
+        row.setId(ticketType.getId());
+        row.setTypeName(ticketType.getTypeName());
+        row.setPrice(ticketType.getPrice());
+        return row;
+    }
+
+    private static TicketType toDomain(ifmo.poster.event.adapter.out.persistence.entity.TicketType row) {
+        return TicketType.restore(row.getId(), row.getTypeName(), row.getPrice());
     }
 }

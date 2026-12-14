@@ -3,7 +3,6 @@ package ifmo.poster.event.adapter.out.persistence;
 import ifmo.poster.contracts.enums.WaitlistStatus;
 import ifmo.poster.event.application.port.out.WaitlistRecords;
 import ifmo.poster.event.domain.TicketWaitlist;
-import ifmo.poster.event.adapter.out.persistence.TicketWaitlistRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
@@ -17,13 +16,12 @@ public class R2dbcWaitlistRecords implements WaitlistRecords {
 
     @Override
     public Mono<TicketWaitlist> save(TicketWaitlist waitlist) {
-        var row = PersistenceCopies.copy(waitlist, ifmo.poster.event.adapter.out.persistence.entity.TicketWaitlist::new);
-        return PersistenceCopies.map(waitlists.save(row), TicketWaitlist::new);
+        return waitlists.save(toRow(waitlist)).map(R2dbcWaitlistRecords::toDomain);
     }
 
     @Override
     public Mono<TicketWaitlist> findById(Long id) {
-        return PersistenceCopies.map(waitlists.findById(id), TicketWaitlist::new);
+        return waitlists.findById(id).map(R2dbcWaitlistRecords::toDomain);
     }
 
     @Override
@@ -33,18 +31,14 @@ public class R2dbcWaitlistRecords implements WaitlistRecords {
             Long ticketTypeId,
             WaitlistStatus status
     ) {
-        return PersistenceCopies.map(
-                waitlists.findByUserIdAndEventIdAndTicketTypeIdAndStatus(userId, eventId, ticketTypeId, status),
-                TicketWaitlist::new
-        );
+        return waitlists.findByUserIdAndEventIdAndTicketTypeIdAndStatus(userId, eventId, ticketTypeId, status)
+                .map(R2dbcWaitlistRecords::toDomain);
     }
 
     @Override
     public Flux<TicketWaitlist> findFilteredPaged(Long eventId, Long userId, int limit, long offset) {
-        return PersistenceCopies.map(
-                waitlists.findFilteredPaged(eventId, userId, limit, offset),
-                TicketWaitlist::new
-        );
+        return waitlists.findFilteredPaged(eventId, userId, limit, offset)
+                .map(R2dbcWaitlistRecords::toDomain);
     }
 
     @Override
@@ -55,5 +49,27 @@ public class R2dbcWaitlistRecords implements WaitlistRecords {
     @Override
     public Mono<Void> deleteById(Long id) {
         return waitlists.deleteById(id);
+    }
+
+    private static ifmo.poster.event.adapter.out.persistence.entity.TicketWaitlist toRow(TicketWaitlist waitlist) {
+        var row = new ifmo.poster.event.adapter.out.persistence.entity.TicketWaitlist();
+        row.setId(waitlist.getId());
+        row.setUserId(waitlist.getUserId());
+        row.setEventId(waitlist.getEventId());
+        row.setTicketTypeId(waitlist.getTicketTypeId());
+        row.setStatus(waitlist.getStatus());
+        row.setCreatedAt(waitlist.getCreatedAt());
+        return row;
+    }
+
+    private static TicketWaitlist toDomain(ifmo.poster.event.adapter.out.persistence.entity.TicketWaitlist row) {
+        return TicketWaitlist.restore(
+                row.getId(),
+                row.getUserId(),
+                row.getEventId(),
+                row.getTicketTypeId(),
+                row.getStatus(),
+                row.getCreatedAt()
+        );
     }
 }
