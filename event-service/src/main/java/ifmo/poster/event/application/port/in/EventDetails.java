@@ -1,4 +1,4 @@
-package ifmo.poster.event.application;
+package ifmo.poster.event.application.port.in;
 
 import ifmo.poster.event.domain.Event;
 import ifmo.poster.event.domain.Tag;

@@ -1,6 +1,7 @@
 rootProject.name = "microservice-poster"
 
 listOf(
+    "arch-rules",
     "shared-contracts",
     "security-common",
     "eureka-server",

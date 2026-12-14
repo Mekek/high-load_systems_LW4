@@ -4,14 +4,16 @@ import ifmo.poster.contracts.enums.EventStatus;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
 import ifmo.poster.contracts.support.Pagination;
+import ifmo.poster.event.application.port.in.EventDetails;
 import ifmo.poster.event.application.port.in.EventUseCase;
+import ifmo.poster.event.application.port.in.NewEvent;
 import ifmo.poster.event.application.port.out.CatalogMaintenance;
 import ifmo.poster.event.application.port.out.EventRecords;
+import ifmo.poster.event.application.port.out.EventSettings;
 import ifmo.poster.event.application.port.out.EventTagRecords;
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.application.port.out.TagRecords;
 import ifmo.poster.event.application.port.out.TicketTypeRecords;
-import ifmo.poster.event.config.EventProperties;
 import ifmo.poster.event.domain.Event;
 import ifmo.poster.event.domain.EventTag;
 import ifmo.poster.event.domain.Seat;
@@ -37,7 +39,7 @@ public class EventService implements EventUseCase {
     private final TagService tagService;
     private final TransactionalOperator transactionalOperator;
     private final CatalogMaintenance catalogMaintenance;
-    private final EventProperties eventProperties;
+    private final EventSettings eventSettings;
 
     @Override
     public Mono<EventDetails> create(NewEvent command) {
@@ -160,7 +162,7 @@ public class EventService implements EventUseCase {
     }
 
     private Mono<Void> createDefaultSeats(Long eventId) {
-        int seatsPerType = eventProperties.inventory().defaultSeatsPerTicketType();
+        int seatsPerType = eventSettings.defaultSeatsPerTicketType();
         return ticketTypeRepository.findAll()
                 .concatMap(ticketType -> Flux.range(1, seatsPerType)
                         .concatMap(number -> {

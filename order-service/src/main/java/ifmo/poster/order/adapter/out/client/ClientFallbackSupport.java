@@ -1,7 +1,7 @@
 package ifmo.poster.order.adapter.out.client;
 
 import ifmo.poster.contracts.exception.ApplicationException;
-import ifmo.poster.order.adapter.out.client.ServiceUnavailableException;
+import ifmo.poster.contracts.exception.ServiceUnavailableException;
 import reactor.core.publisher.Mono;
 
 /**

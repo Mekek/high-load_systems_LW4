@@ -6,8 +6,8 @@ import ifmo.poster.event.adapter.in.web.CreateEventRequest;
 import ifmo.poster.event.adapter.in.web.EventResponse;
 import ifmo.poster.event.adapter.in.web.TagResponse;
 import ifmo.poster.event.adapter.in.web.UpdateEventRequest;
-import ifmo.poster.event.application.EventDetails;
-import ifmo.poster.event.application.NewEvent;
+import ifmo.poster.event.application.port.in.EventDetails;
+import ifmo.poster.event.application.port.in.NewEvent;
 import ifmo.poster.event.domain.Event;
 import java.util.List;
 

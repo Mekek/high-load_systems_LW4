@@ -1,4 +1,4 @@
-package ifmo.poster.order.adapter.out.client;
+package ifmo.poster.contracts.exception;
 
 public class ServiceUnavailableException extends RuntimeException {
 

@@ -7,7 +7,7 @@ import ifmo.poster.event.adapter.in.web.CreateEventRequest;
 import ifmo.poster.event.adapter.in.web.EventResponse;
 import ifmo.poster.event.adapter.in.web.ModerateEventRequest;
 import ifmo.poster.event.adapter.in.web.UpdateEventRequest;
-import ifmo.poster.event.application.NewEvent;
+import ifmo.poster.event.application.port.in.NewEvent;
 import ifmo.poster.event.application.port.in.EventUseCase;
 import ifmo.poster.event.domain.Event;
 import ifmo.poster.security.JwtSupport;

@@ -5,14 +5,14 @@ import ifmo.poster.contracts.event.ReserveTicketsRequest;
 import ifmo.poster.contracts.event.TicketReservationDto;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
-import ifmo.poster.event.config.EventProperties;
-import ifmo.poster.event.domain.TicketReservation;
-import ifmo.poster.event.domain.TicketReservationHold;
-import ifmo.poster.event.domain.TicketType;
 import ifmo.poster.event.application.port.in.ReservationUseCase;
+import ifmo.poster.event.application.port.out.EventSettings;
 import ifmo.poster.event.application.port.out.SeatRecords;
 import ifmo.poster.event.application.port.out.ReservationHoldRecords;
 import ifmo.poster.event.application.port.out.ReservationRecords;
+import ifmo.poster.event.domain.TicketReservation;
+import ifmo.poster.event.domain.TicketReservationHold;
+import ifmo.poster.event.domain.TicketType;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,12 +31,12 @@ public class ReservationService implements ReservationUseCase {
     private final ReservationHoldRecords holdRepository;
     private final SeatRecords seatRepository;
     private final TransactionalOperator transactionalOperator;
-    private final EventProperties eventProperties;
+    private final EventSettings eventSettings;
 
     @Override
     public Mono<TicketReservationDto> reserve(ReserveTicketsRequest request) {
-        int minQuantity = eventProperties.reservation().minQuantity();
-        int maxQuantity = eventProperties.reservation().maxQuantity();
+        int minQuantity = eventSettings.minReservationQuantity();
+        int maxQuantity = eventSettings.maxReservationQuantity();
         if (request.quantity() < minQuantity || request.quantity() > maxQuantity) {
             return Mono.error(new IllegalArgumentException(
                     "quantity должен быть от " + minQuantity + " до " + maxQuantity

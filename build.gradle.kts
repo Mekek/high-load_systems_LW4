@@ -37,6 +37,9 @@ subprojects {
     dependencies {
         implementation(platform("org.springframework.boot:spring-boot-dependencies:4.0.9"))
         implementation(platform("org.springframework.cloud:spring-cloud-dependencies:2025.1.4"))
+        if (name.endsWith("-service") && rootProject.findProject(":arch-rules") != null) {
+            testImplementation(project(":arch-rules"))
+        }
     }
 
     tasks.withType<Test> {

@@ -3,7 +3,7 @@ package ifmo.poster.order.adapter.in.web;
 import ifmo.poster.contracts.exception.ConflictException;
 import ifmo.poster.contracts.exception.ForbiddenException;
 import ifmo.poster.contracts.exception.ResourceNotFoundException;
-import ifmo.poster.order.adapter.out.client.ServiceUnavailableException;
+import ifmo.poster.contracts.exception.ServiceUnavailableException;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

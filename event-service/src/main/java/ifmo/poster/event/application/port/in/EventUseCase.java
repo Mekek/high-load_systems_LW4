@@ -1,8 +1,6 @@
 package ifmo.poster.event.application.port.in;
 
 import ifmo.poster.contracts.enums.EventStatus;
-import ifmo.poster.event.application.EventDetails;
-import ifmo.poster.event.application.NewEvent;
 import ifmo.poster.event.domain.Event;
 import ifmo.poster.security.AuthenticatedUser;
 import java.util.List;
